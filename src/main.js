@@ -11,7 +11,7 @@ import { ITEMS, PARTS, recipe } from './data/items.js';
 import { CLANS, roundName } from './game/match.js';
 import * as THREE from 'three';
 import * as snd from './audio.js';
-const LV = [['幼貓', '對手常常發呆'], ['街貓', '對手會存錢、會湊羈絆'], ['貓王', '對手每一步都算過']], pick = a => a[Math.random() * a.length | 0];
+const LV = [['幼貓', '對手常常發呆，力氣也小'], ['街貓', '對手會存錢、會湊羈絆'], ['貓王', '對手每一步都算過']], pick = a => a[Math.random() * a.length | 0];
 const store = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 
 class App {

@@ -5,7 +5,7 @@ import { CATS, CAT, BY_COST } from '../data/cats.js';
 import { TRAITS, ORIGINS, countTraits } from '../data/traits.js';
 import { ITEMS, PARTS, FULL, recipe, isPart } from '../data/items.js';
 import { AUGS, AUG, badgeAug } from '../data/augs.js';
-import { aiPlan, aiPick } from './ai.js';
+import { aiPlan, LV } from './ai.js';
 
 export const BENCH = 24, SLOTS = 9, MAXLV = 9; // 位置 0~23 是棋盤，24~32 是板凳
 export const ODDS = [null, [100, 0, 0, 0, 0], [100, 0, 0, 0, 0], [72, 28, 0, 0, 0], [50, 35, 15, 0, 0], [38, 34, 24, 4, 0], [26, 36, 30, 8, 0], [18, 28, 36, 16, 2], [14, 20, 34, 26, 6], [9, 14, 28, 32, 17]];
@@ -27,7 +27,7 @@ export class Match {
   // ── 回合開始 ──
   begin() {
     const [st, n] = this.name(), k = st + '-' + n; for (const p of this.alive()) {
-      if (this.round > 0) { const b = this.income(p); p.gold += b.sum; this.addXp(p, 2); } p.free = p.augs.includes('reroll5') ? 1 : 0; if (!p.lock) this.roll(p); p.lock = false; p.choose = [];
+      if (this.round > 0) { const b = this.income(p); p.gold += p.ai ? Math.round(b.sum * (p.cfg || LV[this.level]).pay) : b.sum; this.addXp(p, 2); } p.free = p.augs.includes('reroll5') ? 1 : 0; if (!p.lock) this.roll(p); p.lock = false; p.choose = [];
       if (AUG_AT.includes(k)) p.choose.push({ k: 'aug', o: this.augOpts(p, AUG_AT.indexOf(k)), re: 1 }); if (PICK_AT.includes(k)) p.choose.push({ k: 'pick', o: this.pickOpts(p, st) });
     }
     this.pair(); this.phase = 'plan'; for (const p of this.alive()) if (p.ai) aiPlan(this, p);
@@ -81,7 +81,7 @@ export class Match {
     for (const q of best) if (q.b === 0 && !q.ghost) [q.a, q.b] = [q.b, q.a]; this.pairs = best; for (const q of best) { this.players[q.a].last.push(q.b); this.players[q.a].wasGhost = !!q.ghost; if (!q.ghost) { this.players[q.b].last.push(q.a); this.players[q.b].wasGhost = false; } }
   }
   foeOf(i) { const q = this.pairs.find(x => x.a === i || (!x.ghost && x.b === i)); return q ? (q.a === i ? q.b : q.a) : -1; }
-  side(p) { const st = this.name()[0]; return { stage: st, augs: p.augs, units: this.board(p).map(u => ({ uid: u.uid, id: u.id, star: u.star, items: [...u.items], hex: u.pos })) }; }
+  side(p) { const st = this.name()[0], pow = p.ai ? (p.cfg || LV[this.level]).str : 1; return { stage: st, augs: p.augs, units: this.board(p).map(u => ({ uid: u.uid, id: u.id, star: u.star, items: [...u.items], hex: u.pos, pow })) }; }
   wildSide() { const [st] = this.name(), w = wildOf(this.round)[0], k = st > 6 ? 1 + (st - 6) * 0.5 : 1, units = [], spot = { 1: [8, 9, 7, 10, 14, 15], 3: [20, 21, 19, 22] }; const used = new Set(); for (const [id, n] of w) for (let i = 0; i < n; i++) { const far = ['dryer', 'tub'].includes(id), big = ['vac', 'carrier', 'tub'].includes(id), list = big ? [14, 15, 13] : far ? spot[3] : spot[1], h = list.find(x => !used.has(x)); used.add(h); units.push({ uid: -1 - units.length, id, star: 1, hex: h, pow: k, items: [] }); } return { stage: st, augs: [], units, traits: [] }; }
   // 開打：自己的戰鬥交給畫面逐步跑，其他人的立刻算完
   fight(quietMe = false) {
@@ -90,7 +90,7 @@ export class Match {
   // 結算
   settle() {
     const [st] = this.name(), w = wildOf(this.round), res = this.fights.map(f => this.score(f, f.bt, st, w)); this.fights = []; for (const p of this.players) if (p.hp <= 0 && !p.place) p.dead = true; const dead = this.players.filter(p => p.dead && !p.place).sort((x, y) => x.hp - y.hp); let left = this.players.filter(p => !p.place).length; for (const p of dead) { p.place = left--; for (const u of p.units) this.pool[u.id] += 3 ** (u.star - 1); for (const id of p.shop) if (id) this.pool[id]++; p.shop = []; p.grave = p.units; p.units = []; p.hp = 0; }
-    const al = this.alive(); if (al.length === 1) { al[0].place = 1; this.over = true; } if (this.me.place && !this.me.ai) this.over = true; return res;
+    const al = this.alive(); if (al.length < 2) { if (al[0]) al[0].place = 1; this.over = true; } if (this.me.place && !this.me.ai) this.over = true; return res;
   }
   next() { if (this.over && this.alive().length <= 1) return; this.round++; this.begin(); }
 }

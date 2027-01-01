@@ -30,11 +30,11 @@ function want(m, p, id, team, L) {
   const S = V[c.c], use = team.some(u => u.id === id) ? 1 : S[1] > (team.length >= cap ? Math.min(...team.map(u => V[CAT[u.id].c][u.star - 1])) + 0.15 : 0) ? 0.8 : 0.3; const o = chance(m, p, id), slots = 5 * L.ahead, p0 = (1 - o) ** slots, p1 = 1 - p0, p2 = Math.max(0, p1 - slots * o * (1 - o) ** (slots - 1));
   if (star === 1) s += use * (S[1] - S[0]) * (n1 ? p1 : p2) * 0.8; if (star < 3) { const q = n2 * 3 + n1 + 1; if (n2) s += (S[2] - S[1]) * (q / 9) ** 2 * 0.7; } if (!n1 && !n2) { cnt.fill(0); for (const u of team) { cnt[TI[CAT[u.id].o]]++; cnt[TI[CAT[u.id].h]]++; } s += 0.03 * Math.min(4, cnt[TI[c.o]]) + 0.03 * Math.min(4, cnt[TI[c.h]]); } if (c.o === p.clan) s += L.love * 0.5; return s;
 }
-// save 每個階段想存多少、low 地盤多低就全花掉、ease 連輸時少存一點、slow 升級慢幾回合、noise 看走眼的程度、love 偏愛自家貓、ahead 替未來幾次商店打算、fish 一條小魚乾值多少、roll 一回合最多換幾次
+// str 貓的血量和攻擊打幾折、pay 每回合收入打幾折、save 每個階段想存多少、low 地盤多低就全花掉、ease 連輸時少存一點、slow 升級慢幾回合、noise 看走眼的程度、love 偏愛自家貓、ahead 替未來幾次商店打算、fish 一條小魚乾值多少、roll 一回合最多換幾次
 export const LV = [
-  { noise: 1.3, save: [0, 0, 0, 10, 10, 10, 10], low: 20, ease: 1, slow: 2, love: 0.5, ahead: 3, fish: 0.05, roll: [1, 2, 6], rich: 60 },
-  { noise: 0.5, save: [0, 0, 10, 20, 20, 20, 0], low: 38, ease: 0.5, slow: 0, love: 0.25, ahead: 5, fish: 0.05, roll: [3, 6, 12], rich: 54 },
-  { noise: 0.08, save: [0, 0, 10, 20, 30, 20, 0], low: 45, ease: 0.5, slow: 0, love: 0.08, ahead: 7, fish: 0.05, roll: [4, 10, 20], rich: 54 },
+  { str: 0.8, pay: 0.6, noise: 2.5, save: [0, 0, 0, 10, 10, 10, 10], low: 20, ease: 1, slow: 3, love: 0.8, ahead: 2, fish: 0.05, roll: [0, 1, 3], rich: 60 },
+  { str: 0.93, pay: 0.85, noise: 1, save: [0, 0, 10, 20, 20, 20, 0], low: 38, ease: 0.5, slow: 1, love: 0.4, ahead: 4, fish: 0.05, roll: [2, 4, 8], rich: 54 },
+  { str: 1, pay: 1, noise: 0.08, save: [0, 0, 10, 30, 30, 30, 0], low: 50, ease: 0.5, slow: -3, love: 0.08, ahead: 9, fish: 0.04, roll: [4, 10, 20], rich: 54 },
 ];
 const GOAL = [[0, 2], [2, 3], [3, 4], [6, 5], [9, 6], [14, 7], [19, 8], [25, 9]]; // 第幾回合該到幾級
 export function aiPlan(m, p) {
