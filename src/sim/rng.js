@@ -1,0 +1,2 @@
+// 可重現的亂數：同一個種子，戰鬥結果永遠一樣
+export function rng(seed) { let s = seed >>> 0 || 1; const f = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.int = n => f() * n | 0; f.pick = a => a[f() * a.length | 0]; f.shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = f() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }; f.state = () => s; f.set = v => { s = v | 0; }; return f; }
