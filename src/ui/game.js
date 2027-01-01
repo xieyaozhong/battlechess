@@ -52,7 +52,7 @@ export class Game {
   }
   after() { clearTimeout(this.tm); if (this.state !== 'fight' || !this.res) return; this.res = null; this.close(); if (this.m.over) { this.finish(); return; } this.m.next(); this.plan(); }
   // 出局或奪冠
-  async finish() { const m = this.m, me = this.me; this.state = 'over'; localStorage.removeItem('xmzq_save'); if (m.alive().length > 1) { for (let k = 0; k < 40 && m.alive().length > 1; k++) { m.round++; m.begin(); m.fight(true); m.settle(); } } this.app.record(me.place, m); play(me.place === 1 ? 'champ' : me.place <= 4 ? 'win' : 'lose'); document.body.classList.remove('fight'); this.app.result(m); }
+  async finish() { const m = this.m, me = this.me; this.state = 'over'; localStorage.removeItem('xmzq_save'); if (m.alive().length > 1) { for (let k = 0; k < 40 && m.alive().length > 1; k++) { m.round++; m.begin(); m.fight(true); m.settle(); } } this.app.record(me.place, m); play(me.place === 1 ? 'champ' : me.place <= 4 ? 'win' : 'lose'); if (me.place === 1) { this.A.party(5); this.banner('整條巷子', '都是你的', 3.6); await new Promise(r => setTimeout(r, 3500)); if (this.state !== 'over' || this.m !== m) return; } document.body.classList.remove('fight'); this.app.result(m); }
   // ── 商店操作 ──
   buy(i) {
     const p = this.me, id = p.shop[i]; if (this.state !== 'plan' || !id || this.view) { if (this.view) this.scout(0); return; } if (p.gold < CAT[id].c) { play('no'); this.shake(this.eGold); return; } if (!this.m.canBuy(p, i)) { play('no'); this.toast('板凳滿了，先送養或上場'); return; } const r = this.m.buy(p, i); play('buy'); this.gain(r, id); this.app.load([id]); this.tut('buy');
@@ -77,7 +77,7 @@ export class Game {
   }
   shake(e) { e.classList.remove('shk'); void e.offsetWidth; e.classList.add('shk'); }
   toast(s) { this.app.toast(s); }
-  banner(a, b) { const e = h('div.banner', {}, h('b', {}, a), h('span', {}, b)); this.el.append(e); setTimeout(() => e.remove(), 1500); }
+  banner(a, b, t = 1.5) { const e = h('div.banner', { style: { animationDuration: t + 's' } }, h('b', {}, a), h('span', {}, b)); this.el.append(e); setTimeout(() => e.remove(), t * 1000); }
   // ── 觀戰別人的地盤 ──
   scout(i) { if (this.state !== 'plan') return; const p = this.m.players[i]; if (i && p.hp <= 0) return; this.view = i; this.close(); this.w.clan(i ? p.clan : 'me', i ? 'foe' : this.foe()?.clan || 'foe'); this.sync({ quiet: true }); this.players(); this.traits(); this.eScout.className = i ? 'on' : ''; if (i) set(this.eScout, h('span', {}, h('b', {}, p.n), `　${p.lv} 級　`, fish(p.gold), p.augs.length ? h('small', {}, '機緣：' + p.augs.map(a => this.m.aug(a).n).join('、')) : null), h('button.btn.green', { onclick: () => { play('back'); this.scout(0); } }, '回自己家')); }
   // ── 資訊卡 ──
