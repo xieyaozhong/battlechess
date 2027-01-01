@@ -1,6 +1,6 @@
 // 自動戰鬥：每秒 30 步、結果可重現、不碰畫面。畫面只讀 units 的狀態和 ev 事件。
 import { rng } from './rng.js';
-import { CELLS, DIST, NB, WP, dist, wd, toField } from './hex.js';
+import { CELLS, DIST, NB, WP, dist, wd, len as hyp, toField } from './hex.js';
 import { def } from '../data/cats.js';
 import { SKILLS } from './skills.js';
 import { setup } from './effects.js';
@@ -58,8 +58,8 @@ export class Battle {
   weakest(list) { let b = null, bd = 9; for (const x of list) { const q = x.hp / x.mhp; if (q < bd) { bd = q; b = x; } } return b; }
   target(u) { const t = this.units[u.tgt]; return t && this.ok(t) ? t : this.nearest(u); }
   // 從 u 往 t 的方向，寬 w 的直線上有誰
-  line(u, t, w = 0.62, len = 99) { const [ax, ay] = WP[u.hex], [bx, by] = WP[t.hex], l = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / l, dy = (by - ay) / l; return this.foes(u).filter(x => { const px = WP[x.hex][0] - ax, py = WP[x.hex][1] - ay, a = px * dx + py * dy; return a > -0.1 && a <= len && Math.abs(px * dy - py * dx) <= w; }); }
-  cone(u, t, len, cosA) { const [ax, ay] = WP[u.hex], [bx, by] = WP[t.hex], l = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / l, dy = (by - ay) / l; return this.foes(u).filter(x => { const px = WP[x.hex][0] - ax, py = WP[x.hex][1] - ay, q = Math.hypot(px, py) || 1; return x === t || q <= len && (px * dx + py * dy) / q >= cosA; }); }
+  line(u, t, w = 0.62, len = 99) { const [ax, ay] = WP[u.hex], [bx, by] = WP[t.hex], l = hyp(bx - ax, by - ay) || 1, dx = (bx - ax) / l, dy = (by - ay) / l; return this.foes(u).filter(x => { const px = WP[x.hex][0] - ax, py = WP[x.hex][1] - ay, a = px * dx + py * dy; return a > -0.1 && a <= len && Math.abs(px * dy - py * dx) <= w; }); }
+  cone(u, t, len, cosA) { const [ax, ay] = WP[u.hex], [bx, by] = WP[t.hex], l = hyp(bx - ax, by - ay) || 1, dx = (bx - ax) / l, dy = (by - ay) / l; return this.foes(u).filter(x => { const px = WP[x.hex][0] - ax, py = WP[x.hex][1] - ay, q = hyp(px, py) || 1; return x === t || q <= len && (px * dx + py * dy) / q >= cosA; }); }
   // ── 傷害與治療 ──
   // ty：p 物理、m 魔法、t 真實。o：atk 普攻、skill 技能、crit、dot、link
   dmg(src, t, a, ty, o = {}) {

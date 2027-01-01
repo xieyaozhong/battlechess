@@ -60,5 +60,10 @@ export function place(m, p, team, L = LV[2]) {
   const rank = u => { const r = roleOf(u.id), d = CAT[u.id]; return r === 'tank' ? 0 : d.h === 'ambush' ? 3 : d.r === 1 ? 1 : d.r <= 2 ? 2 : 4; }; for (const u of [...team].sort((a, b) => rank(a) - rank(b) || unitPow(b) - unitPow(a))) { const k = rank(u); if (L.noise > 1 && m.r() < 0.25) { u.pos = take(m.r.shuffle([...Array(24).keys()])); continue; } u.pos = take(k === 0 ? FRONT : k === 1 ? [...FRONT.slice(0, 4), ...MID] : k === 2 ? MID : k === 3 ? fl([0, 5, 6, 11, 12]) : fl([...(CAT[u.id].r >= 4 ? BACK : BACK2), ...BACK2])); }
   let b = BENCH; for (const u of p.units) if (!team.includes(u)) u.pos = b++; for (const u of p.units.filter(u => u.pos >= BENCH + SLOTS)) m.sell(p, u.uid);
 }
+// 替真人收尾：場上有空位就把板凳上最強的貓補上去，已經在場上的不動
+export function fillUp(m, p) {
+  let n = 0; for (; m.board(p).length < m.cap(p); n++) { const on = m.board(p), l = m.bench(p).map(u => ({ u, s: unitPow(u) - (on.some(x => x.id === u.id) ? 1.2 : 0) })).sort((a, b) => b.s - a.s); if (!l.length) break; const { u } = l[0], r = CAT[u.id].r, h = [...(roleOf(u.id) === 'tank' ? FRONT : r >= 4 ? [...BACK, ...BACK2] : r > 1 ? [...BACK2, ...BACK] : [...FRONT, ...MID]), ...Array(BENCH).keys()].find(h => !m.at(p, h)); if (h === undefined || !m.move(p, u.uid, h)) break; }
+  return n;
+}
 const PREF = { fish10: 3, catnip: 2.5, parts2: 4, reroll5: 2, hp15: 3, adap: 4, as12: 3.5, armor: 3, two2: 3, interest: 2.5, backrow: 3, front: 3, heal3: 3, mana15: 3, home10: 2, fish25: 4, full1: 5, streak: 2.5, rich: 4, lv: 3.5, crit: 4, vamp: 4, second: 4, small: 3, bigstar: 3, mix: 4, three: 4, box: 4.5, thorn: 2.5, parts4: 5, fish45: 6, plus1: 7, full2: 7, legend: 6, power: 7, rain: 6, gold2: 5 };
 export function aiPick(m, p) { const L = p.cfg || LV[m.level], c = p.choose[0], n = L.noise * 1.5; let bi = 0, bs = -1e9; const team = c.k === 'pick' ? bestTeam(p.units, m.cap(p), p.clan, L.love) : null; c.o.forEach((o, i) => { let s = (m.r() - 0.5) * n; if (c.k === 'aug') s += o.startsWith('b_') ? 4.2 : PREF[o] || 3; else if (c.k === 'pick') s += want(m, p, o.id, team, L); else s += 3; if (s > bs) { bs = s; bi = i; } }); return bi; }

@@ -1,10 +1,10 @@
 // 每隻貓的技能。f(b 戰場, u 施放者, t 目標, v 這個星級的數值)；init 是整場都在的被動。
 // b.fx(名稱) 只是告訴畫面播什麼特效，不影響結果。
-import { NB, WP, dist, wd } from './hex.js';
+import { NB, WP, dist, wd, len } from './hex.js';
 const foe = u => 1 - u.team, pickOther = (b, u, t) => { const l = b.foes(u).filter(x => x !== t); return l.length ? l : b.ok(t) ? [t] : []; };
 const again = (b, u, t) => b.ok(t) ? t : b.nearest(u);
 // 沿著 u→t 的方向往後找可以落腳的格子
-const beyond = (b, u, t, n) => { const [ax, ay] = WP[u.hex], [bx, by] = WP[t.hex], l = Math.hypot(bx - ax, by - ay) || 1; let best = u.hex, q = -1; for (let i = 0; i < 48; i++) { if (b.occ[i] >= 0 && i !== u.hex) continue; const px = WP[i][0] - ax, py = WP[i][1] - ay, a = (px * (bx - ax) + py * (by - ay)) / l, off = Math.abs(px * (by - ay) - py * (bx - ax)) / l; if (off < 0.75 && a <= l + n && a > q) { q = a; best = i; } } return best; };
+const beyond = (b, u, t, n) => { const [ax, ay] = WP[u.hex], [bx, by] = WP[t.hex], l = len(bx - ax, by - ay) || 1; let best = u.hex, q = -1; for (let i = 0; i < 48; i++) { if (b.occ[i] >= 0 && i !== u.hex) continue; const px = WP[i][0] - ax, py = WP[i][1] - ay, a = (px * (bx - ax) + py * (by - ay)) / l, off = Math.abs(px * (by - ay) - py * (bx - ax)) / l; if (off < 0.75 && a <= l + n && a > q) { q = a; best = i; } } return best; };
 export const SKILLS = {
   jipai: { init: (b, u) => u.on.hit.push((b, u, t) => { if (u.crisp && b.has(u, 'crisp')) { b.hurt(u, t, u.crisp, 'm', { skill: 0 }); b.fx('crumb', { u: t.i }); } }), f(b, u, t, v) { u.crisp = v.dmg; b.add(u, 'as', v.as, 4, { id: 'crisp' }); b.fx('fry', { u: u.i }); } },
   heilun: { self: 1, f(b, u, t, v) { b.fx('soupUp', { u: u.i }); b.shield(u, u, v.sh, 4, { end: () => { if (!u.alive) return; b.fx('soup', { u: u.i }); for (const x of b.around(u.hex, 1, foe(u))) b.hurt(u, x, v.dmg); } }); } },

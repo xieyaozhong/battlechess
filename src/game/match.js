@@ -1,4 +1,5 @@
 // 一整局：8 個貓幫、商店、經濟、升星、配對、扣地盤值。純資料，可存檔，畫面與模擬共用。
+// 單機是 0 號玩家對 7 個電腦；連線時前面幾個位子是真人（net = 1，見 net/room.js）。
 import { rng } from '../sim/rng.js';
 import { Battle } from '../sim/battle.js';
 import { CATS, CAT, BY_COST } from '../data/cats.js';
@@ -19,7 +20,9 @@ export const wildOf = r => { const [s, n] = roundName(r), k = s + '-' + n; retur
 export const AUG_AT = ['2-1', '3-1', '4-1'], PICK_AT = ['2-3', '3-3', '4-3', '5-3', '6-3'];
 
 export class Match {
-  constructor(o = {}) { if (o.load) { Object.assign(this, o.load); this.r = rng(1); this.r.set(this.rs); return; } this.v = 1; this.seed = o.seed ?? (Math.random() * 1e9 | 0); this.r = rng(this.seed); this.level = o.level ?? 1; this.round = 0; this.uid = 1; this.over = false; this.pool = {}; for (const c of CATS) this.pool[c.id] = POOL[c.c]; const cl = this.r.shuffle([...ORIGINS]); this.players = Array.from({ length: 8 }, (_, i) => ({ i, ai: !(i === 0 && o.human !== false), clan: i ? cl[i - 1] : null, n: i ? CLANS[cl[i - 1]].n : o.name || '你', hp: 100, gold: 4, lv: 2, xp: 0, win: 0, lose: 0, units: [], items: [], augs: [], shop: [], lock: false, free: 0, place: 0, last: [], tot: 0, wins: 0, style: this.r(), choose: [] })); if (o.cfg) this.players[0].cfg = o.cfg; if (this.players[0].ai) { this.players[0].clan = this.r.pick(ORIGINS); this.players[0].n = '電腦'; } this.stat = { bought: {}, dmg: 0 }; this.begin(); }
+  constructor(o = {}) { if (o.load) { Object.assign(this, o.load); this.r = rng(1); this.r.set(this.rs); return; } this.v = 1; this.seed = o.seed ?? (Math.random() * 1e9 | 0); this.r = rng(this.seed); this.level = o.level ?? 1; this.round = 0; this.uid = 1; this.over = false; this.pool = {}; for (const c of CATS) this.pool[c.id] = POOL[c.c]; const cl = this.r.shuffle([...ORIGINS]), hs = o.humans, H = hs ? hs.length : 1, N = hs ? Math.max(H, o.size || 8) : 8; if (hs) this.net = 1;
+    // th 是真人自家的花色（地板、頭像外框），挑沒有電腦在用的貓幫；八個人時剩一個人用綠色
+    this.players = Array.from({ length: N }, (_, i) => ({ i, ai: i >= H || !hs && o.human === false, clan: i >= H ? cl[i - H] : null, ...(hs && i < H ? { id: hs[i].id, face: hs[i].face, th: cl[N - H + i] || null } : null), n: i >= H ? CLANS[cl[i - H]].n : hs ? hs[i].n : o.name || '你', hp: 100, gold: 4, lv: 2, xp: 0, win: 0, lose: 0, units: [], items: [], augs: [], shop: [], lock: false, free: 0, place: 0, last: [], tot: 0, wins: 0, style: this.r(), choose: [] })); if (o.cfg) this.players[0].cfg = o.cfg; if (!hs && this.players[0].ai) { this.players[0].clan = this.r.pick(ORIGINS); this.players[0].n = '電腦'; } this.stat = { bought: {}, dmg: 0 }; this.begin(); }
   save() { this.rs = this.r.state(); const { r, fights, ...o } = this; return JSON.parse(JSON.stringify(o)); }
   get me() { return this.players[0]; }
   name() { return roundName(this.round); }
@@ -27,7 +30,7 @@ export class Match {
   // ── 回合開始 ──
   begin() {
     const [st, n] = this.name(), k = st + '-' + n; for (const p of this.alive()) {
-      if (this.round > 0) { const b = this.income(p); p.gold += p.ai ? Math.round(b.sum * (p.cfg || LV[this.level]).pay) : b.sum; this.addXp(p, 2); } p.free = p.augs.includes('reroll5') ? 1 : 0; if (!p.lock) this.roll(p); p.lock = false; p.choose = [];
+      if (this.round > 0) { const b = this.income(p); p.gold += p.clan ? Math.round(b.sum * (p.cfg || LV[this.level]).pay) : b.sum; this.addXp(p, 2); } p.free = p.augs.includes('reroll5') ? 1 : 0; if (!p.lock) this.roll(p); p.lock = false; p.choose = [];
       if (AUG_AT.includes(k)) p.choose.push({ k: 'aug', o: this.augOpts(p, AUG_AT.indexOf(k)), re: 1 }); if (PICK_AT.includes(k)) p.choose.push({ k: 'pick', o: this.pickOpts(p, st) });
     }
     this.pair(); this.phase = 'plan'; for (const p of this.alive()) if (p.ai) aiPlan(this, p);
@@ -78,19 +81,19 @@ export class Match {
   // ── 配對與開打 ──
   pair() {
     const w = wildOf(this.round), al = this.alive(); this.pairs = []; if (w) { for (const p of al) this.pairs.push({ a: p.i, b: -1 }); return; } let best = null, bs = 1e9; for (let k = 0; k < 30; k++) { const l = this.r.shuffle(al.map(p => p.i)), ps = []; let s = 0; while (l.length > 1) { const a = l.pop(), b = l.pop(); ps.push({ a, b }); const la = this.players[a].last, n = la.length; if (la[n - 1] === b) s += 10; if (la[n - 2] === b) s += 3; if (al.length > 4 && la[n - 3] === b) s += 1; } if (l.length) { const a = l[0], o = al.filter(p => p.i !== a); const g = this.r.pick(o); ps.push({ a, b: g.i, ghost: true }); if (this.players[a].wasGhost) s += 2; } if (s < bs) { bs = s; best = ps; if (!s) break; } }
-    for (const q of best) if (q.b === 0 && !q.ghost) [q.a, q.b] = [q.b, q.a]; this.pairs = best; for (const q of best) { this.players[q.a].last.push(q.b); this.players[q.a].wasGhost = !!q.ghost; if (!q.ghost) { this.players[q.b].last.push(q.a); this.players[q.b].wasGhost = false; } }
+    if (!this.net) for (const q of best) if (q.b === 0 && !q.ghost) [q.a, q.b] = [q.b, q.a]; this.pairs = best; for (const q of best) { this.players[q.a].last.push(q.b); this.players[q.a].wasGhost = !!q.ghost; if (!q.ghost) { this.players[q.b].last.push(q.a); this.players[q.b].wasGhost = false; } }
   }
   foeOf(i) { const q = this.pairs.find(x => x.a === i || (!x.ghost && x.b === i)); return q ? (q.a === i ? q.b : q.a) : -1; }
-  side(p) { const st = this.name()[0], pow = p.ai ? (p.cfg || LV[this.level]).str : 1; return { stage: st, augs: p.augs, units: this.board(p).map(u => ({ uid: u.uid, id: u.id, star: u.star, items: [...u.items], hex: u.pos, pow })) }; }
+  side(p) { const st = this.name()[0], pow = p.clan ? (p.cfg || LV[this.level]).str : 1; return { stage: st, augs: p.augs, units: this.board(p).map(u => ({ uid: u.uid, id: u.id, star: u.star, items: [...u.items], hex: u.pos, pow })) }; }
   wildSide() { const [st] = this.name(), w = wildOf(this.round)[0], k = st > 6 ? 1 + (st - 6) * 0.5 : 1, units = [], spot = { 1: [8, 9, 7, 10, 14, 15], 3: [20, 21, 19, 22] }; const used = new Set(); for (const [id, n] of w) for (let i = 0; i < n; i++) { const far = ['dryer', 'tub'].includes(id), big = ['vac', 'carrier', 'tub'].includes(id), list = big ? [14, 15, 13] : far ? spot[3] : spot[1], h = list.find(x => !used.has(x)); used.add(h); units.push({ uid: -1 - units.length, id, star: 1, hex: h, pow: k, items: [] }); } return { stage: st, augs: [], units, traits: [] }; }
-  // 開打：自己的戰鬥交給畫面逐步跑，其他人的立刻算完
-  fight(quietMe = false) {
-    this.phase = 'battle'; this.fights = []; for (const q of this.pairs) { const a = this.players[q.a], seed = this.r() * 1e9 | 0, sides = [this.side(a), q.b < 0 ? this.wildSide() : this.side(this.players[q.b])], mine = !a.ai && !quietMe, b = new Battle({ seed, sides, quiet: !mine }); const f = { a: q.a, foe: q.b, ghost: q.ghost, bt: b, mine }; this.fights.push(f); if (!mine) b.run(); } return this.fights.find(f => f.mine);
+  // 開打：w 是要看誰家的戰鬥，那一場交給畫面逐步跑，其他的立刻算完；-1 是全部算完。flip 表示要看的人在另一側
+  fight(w = this.net || this.players[0].ai ? -1 : 0) {
+    if (w === true) w = -1; this.phase = 'battle'; this.fights = []; for (const q of this.pairs) { const a = this.players[q.a], seed = this.r() * 1e9 | 0, sides = [this.side(a), q.b < 0 ? this.wildSide() : this.side(this.players[q.b])], flip = w >= 0 && q.b === w && !q.ghost, mine = w >= 0 && (q.a === w || flip), b = new Battle({ seed, sides, quiet: !mine }); const f = { a: q.a, foe: q.b, ghost: q.ghost, bt: b, mine, flip }; this.fights.push(f); if (!mine) b.run(); } return this.fights.find(f => f.mine);
   }
   // 結算
   settle() {
     const [st] = this.name(), w = wildOf(this.round), res = this.fights.map(f => this.score(f, f.bt, st, w)); this.fights = []; for (const p of this.players) if (p.hp <= 0 && !p.place) p.dead = true; const dead = this.players.filter(p => p.dead && !p.place).sort((x, y) => x.hp - y.hp); let left = this.players.filter(p => !p.place).length; for (const p of dead) { p.place = left--; for (const u of p.units) this.pool[u.id] += 3 ** (u.star - 1); for (const id of p.shop) if (id) this.pool[id]++; p.shop = []; p.grave = p.units; p.units = []; p.hp = 0; }
-    const al = this.alive(); if (al.length < 2) { if (al[0]) al[0].place = 1; this.over = true; } if (this.me.place && !this.me.ai) this.over = true; return res;
+    const al = this.alive(); if (al.length < 2) { if (al[0]) al[0].place = 1; this.over = true; } if (!this.net && this.me.place && !this.me.ai) this.over = true; return res;
   }
   next() { if (this.over && this.alive().length <= 1) return; this.round++; this.begin(); }
 }
