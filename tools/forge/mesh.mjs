@@ -3,7 +3,7 @@ import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { smin, smax, clamp } from './sdf.mjs';
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 
-const groupD = (g, x, y, z) => { let d = 1e9; for (const p of g) { const q = p.f(x, y, z); d = p.sub ? smax(d, -q, p.k || 0) : smin(d, q, p.k || 0); } return d; };
+const groupD = (g, x, y, z) => { let d = 1e9; for (const p of g) { const b = p.b, k = p.k || 0, u = x - b[0], v = y - b[1], w = z - b[2], far = Math.sqrt(u * u + v * v + w * w) - b[3]; if (p.sub ? far > k && -far < d - k : far > d + k) continue; const q = p.f(x, y, z); d = p.sub ? smax(d, -q, k) : smin(d, q, k); } return d; }; // 離太遠、影響不到的形狀直接跳過
 export function field(groups) {
   const gs = groups.map(g => { const ps = g.filter(Boolean); let x = 0, y = 0, z = 0, n = 0; for (const p of ps) if (!p.sub) { x += p.b[0]; y += p.b[1]; z += p.b[2]; n++; } x /= n; y /= n; z /= n; let R = 0; for (const p of ps) if (!p.sub) R = Math.max(R, Math.hypot(p.b[0] - x, p.b[1] - y, p.b[2] - z) + p.b[3] + (p.k || 0) * 0.3); return { ps, b: [x, y, z, R] }; });
   const f = (x, y, z) => { let d = 1e9; for (const g of gs) { const lb = Math.hypot(x - g.b[0], y - g.b[1], z - g.b[2]) - g.b[3]; if (lb > d) continue; const q = groupD(g.ps, x, y, z); if (q < d) d = q; } return d; };

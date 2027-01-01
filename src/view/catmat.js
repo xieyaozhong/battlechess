@@ -27,34 +27,49 @@ void main(){ vec3 p=position.xyz*uS;
 #endif
 }`;
 const FACE = /* glsl */`
-uniform vec3 uHC; uniform vec4 uEP; uniform vec3 uIL,uIR,uLid; uniform vec4 uEye,uMo; uniform vec2 uLook;
+uniform vec3 uHC; uniform vec4 uEP; uniform vec3 uIL,uIR; uniform vec4 uEye,uMo; uniform vec2 uLook;
+uniform vec4 uEs,uEm,uBr,uBc,uRg,uMs; // 眼皮[下垂,斜度,下眼皮,瞳孔寬] 眼型[杏眼,上揚,眼線粗,睫毛] 眉毛[高,角度,長,粗] 眉色 眼圈 嘴型[樣式,鬍鬚點,瞳孔光圈,深色貓]
 float sg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
+float tp(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 q=p-a,d=b-a;float t=clamp(dot(q,d)/dot(d,d),0.,1.);return length(q-d*t)-mix(r0,r1,t);}
 // 眼睛：mode 0 一般 1 開心^^ 2 用力>< 3 暈@@ 4 閉眼 5 兇 6 愛心
-void eye(inout vec3 c,inout float em,vec2 q,float s,vec3 iris,float open,float mode,vec2 look){
- float w=max(fwidth(q.x),fwidth(q.y))*.9+.004; vec3 dk=vec3(.055,.035,.045); float L=length(q);
- if(L>1.75) return;
+void eye(inout vec3 c,inout float em,vec2 q,float w,float s,vec3 iris,float open,float mode,vec2 look){
+ vec3 dk=vec3(.055,.035,.045); float L=length(q);
+ if(L>2.2) return; if(uRg.a>0.) c=mix(c,lin(uRg.rgb),uRg.a*(1.-smoothstep(1.26,1.5,L)));
  if(mode>.5&&mode<1.5){ float d=abs(length(q-vec2(0.,-.62))-1.)-.15; d=max(d,-.05-q.y); c=mix(c,dk,1.-smoothstep(-w,w,d)); return; }
  if(mode>1.5&&mode<2.5){ float d=min(sg(q,vec2(.72*s,.62),vec2(-.55*s,0.)),sg(q,vec2(.72*s,-.62),vec2(-.55*s,0.)))-.15; c=mix(c,dk,1.-smoothstep(-w,w,d)); return; }
  if(mode>2.5&&mode<3.5){ float a=atan(q.y,q.x*s)/6.2832+uTime*.9; float k=abs(fract(L*1.9-a)-.5)*1./1.9; float d=max(.17-k,L-1.05); c=mix(c,vec3(1.),(1.-smoothstep(-w,w,L-1.05))*.75); c=mix(c,dk,1.-smoothstep(-w,w,d)); return; }
  if(mode>3.5&&mode<4.5||open<.12){ float d=abs(length(q-vec2(0.,.62))-1.)-.13; d=max(d,q.y+.02); c=mix(c,dk,1.-smoothstep(-w,w,d)); return; }
- if(mode>5.5){ vec2 h=vec2(abs(q.x),q.y+.18)*1.02; float d=(h.x+h.y>1.)?sqrt(dot(h-vec2(.25,.75),h-vec2(.25,.75)))-.3536:sqrt(min(dot(h-vec2(0.,1.),h-vec2(0.,1.)),dot(h-.5*max(h.x+h.y,0.),h-.5*max(h.x+h.y,0.))))*sign(h.x-h.y); h=vec2(abs(q.x)*.78,q.y*.78+.62); d=(h.x+h.y>1.)?length(h-vec2(.25,.75))-.3536:sqrt(min(dot(h-vec2(0.,1.),h-vec2(0.,1.)),dot(h-.5*max(h.x+h.y,0.),h-.5*max(h.x+h.y,0.))))*sign(h.x-h.y); c=mix(c,vec3(.93,.16,.32),1.-smoothstep(-w,w,d)); float a=1.-smoothstep(-w,w,d); em=max(em,a*.5); c=mix(c,vec3(1.),(1.-smoothstep(-w,w,length(q-vec2(-.34,.34))-.16))*.9*a); return; }
- float lidT=mix(-1.1,1.12,open)-(mode>4.5?(.42-q.x*s*.62):0.); // 上眼皮
- float e=L-1.; float o=max(e-.17,q.y-lidT-.17); c=mix(c,dk,1.-smoothstep(-w,w,o)); float in1=max(e,q.y-lidT); float a=1.-smoothstep(-w,w,in1);
+ if(mode>5.5){ vec2 h=vec2(abs(q.x)*.78,q.y*.78+.62); float d=(h.x+h.y>1.)?length(h-vec2(.25,.75))-.3536:sqrt(min(dot(h-vec2(0.,1.),h-vec2(0.,1.)),dot(h-.5*max(h.x+h.y,0.),h-.5*max(h.x+h.y,0.))))*sign(h.x-h.y); float a=1.-smoothstep(-w,w,d); c=mix(c,vec3(.93,.16,.32),a); em=max(em,a*.5); c=mix(c,vec3(1.),(1.-smoothstep(-w,w,length(q-vec2(-.34,.34))-.16))*.9*a); return; }
+ vec2 a2=vec2(q.x*s,q.y); float cs=cos(uEm.y),sn=sin(uEm.y); a2=vec2(a2.x*cs+a2.y*sn,a2.y*cs-a2.x*sn); // 往外為正、外眼角往上轉
+ float sl=clamp(uEs.y+(mode>4.5?1.:0.),-1.,1.15), lidT=mix(-1.1,1.12,open)-uEs.x-abs(sl)*.42+sl*a2.x*.62, lidB=-1.25+uEs.z+.16*a2.x*a2.x, th=uEm.z; // 上下眼皮
+ float al=uEm.x, e=L-1.; if(al>.01){ float R=sqrt(1.+al*al); e=max(length(a2+vec2(0.,al))-R,length(a2-vec2(0.,al))-R); }
+ float o=max(e-th,max(a2.y-lidT-th,lidB-a2.y-th*.7)); if(uEm.w>.5&&uEm.w<1.5) o=min(o,tp(a2,vec2(.78,min(.3,lidT)),vec2(1.5,min(.3,lidT)+.42),.15,.01));
+ if(uEm.w>1.5) for(int i=0;i<3;i++){ float g=.28+.40*float(i); vec2 k=vec2(cos(g),sin(g)),b0=k*1.06; b0.y=min(b0.y,lidT+.08); o=min(o,tp(a2,b0,b0+k*vec2(.42,.36),.10,.015)); }
+ c=mix(c,dk,1.-smoothstep(-w,w,o)); float in1=max(e,max(a2.y-lidT,lidB-a2.y)); float a=1.-smoothstep(-w,w,in1);
  vec3 ic=mix(iris*1.22+.07,iris*.42,smoothstep(-.75,.95,q.y)); ic=mix(ic,iris*.35,smoothstep(.72,1.,L)*.8);
- vec2 p=q-look*vec2(.28,.22); float pu=length(p/vec2(.47,.74))-1.; ic=mix(ic,vec3(.03,.02,.035),1.-smoothstep(-w*1.6,w*1.6,pu));
+ vec2 p=q-look*vec2(.28,.22); float pu=length(p/vec2(uEs.w,mix(.84,.74,smoothstep(.2,.45,uEs.w))))-1.; if(uMs.z>0.) ic+=(iris*1.5+.18)*uMs.z*(1.-smoothstep(.06,.24,abs(pu-.30)));
+ ic=mix(ic,vec3(.03,.02,.035),1.-smoothstep(-w*1.6,w*1.6,pu));
  ic+=iris*.55*(1.-smoothstep(.15,.5,length((q-vec2(0.,-.62))/vec2(1.3,.75))));
- ic*=mix(1.,.62,smoothstep(.2,.0,lidT-q.y));
- float hl=1.-smoothstep(.27-w,.27+w,length((q-vec2(-.34,.42))/vec2(1.,1.1))); hl=max(hl,(1.-smoothstep(.13-w,.13+w,length(q-vec2(.36,-.38))))*.85); hl*=step(q.y,lidT);
+ ic*=mix(1.,.62,smoothstep(.2,.0,lidT-a2.y));
+ float hl=1.-smoothstep(.27-w,.27+w,length((q-vec2(-.34,min(.42,lidT-.34)))/vec2(1.,1.1))); hl=max(hl,(1.-smoothstep(.13-w,.13+w,length(q-vec2(.36,-.38))))*.85); hl*=step(a2.y,lidT);
  ic=mix(ic,vec3(1.),hl); c=mix(c,ic,a); em=max(em,a*mix(.32,.9,hl)); }
 void face(inout vec3 c,inout float em,inout float gl,vec3 r){ vec2 p=r.xy-uHC.xy; if(r.z<uHC.z+.06) return;
- float s=sign(p.x+1e-5); vec2 q=(p-vec2(s*uEP.x,uEP.y))/uEP.zw;
+ float s=sign(p.x+1e-5); vec2 q=(p-vec2(s*uEP.x,uEP.y))/uEP.zw; vec3 dk=mix(vec3(.16,.07,.08),vec3(.50,.30,.28),uMs.w);
  float bl=uMo.w*(1.-smoothstep(.35,1.,length((p-vec2(s*(uEP.x+.062),uEP.y-.108))/vec2(.056,.034)))); c=mix(c,vec3(.93,.36,.36),bl*.55);
- eye(c,em,q,s,s>0.?uIL:uIR,s>0.?uEye.x:uEye.y,uEye.z,uLook);
- // 嘴：ω、張嘴、笑、咬牙
- vec2 m=p-vec2(0.,uMo.x); float w=fwidth(p.x)*.9+.0006, md=uMo.z; vec3 dk=vec3(.16,.07,.08);
+ vec2 fq=fwidth(p)/uEP.zw; eye(c,em,q,max(fq.x,fq.y)*.9+.004,s,s>0.?uIL:uIR,s>0.?uEye.x:uEye.y,uEye.z,uLook);
+ if(uBc.a>0.&&uEye.z<5.5){ vec2 b=vec2(p.x*s-uEP.x,p.y-uEP.y-uEP.w*1.2-uBr.x),v=vec2(cos(uBr.y),sin(uBr.y))*uBr.z; float w=fwidth(p.x)*.9+.0006,d=tp(b,-v,v,uBr.w*1.15,uBr.w*.5); c=mix(c,lin(uBc.rgb),(1.-smoothstep(-w,w,d))*uBc.a); }
+ // 嘴：0 ω 1 不爽 2 虎牙 3 壞笑 4 吐舌；md 1 張嘴 2 笑 3 抿嘴笑
+ vec2 m=p-vec2(0.,uMo.x); float w=fwidth(p.x)*.9+.0006, md=uMo.z, st=uMs.x;
  if(abs(m.x)<.13&&abs(m.y)<.12){
-  if(md>.5&&md<1.5){ float k=uMo.y; float d=length((m-vec2(0.,-.028*k))/vec2(.036,.040*k))-1.; d*=.03; c=mix(c,vec3(.36,.07,.10),1.-smoothstep(-w,w,d)); float t=length((m-vec2(0.,-.05*k))/vec2(.026,.022*k))-1.; c=mix(c,vec3(.95,.5,.52),(1.-smoothstep(-w,w,t*.02))*(1.-smoothstep(-w,w,d))); }
-  float R=md>1.5&&md<2.5?.040:.030; float y=abs(m.x); float d=abs(length(vec2(y-R,m.y+.004))-R)-.0052; d=max(d,m.y+.004); d=min(d,sg(m,vec2(0.,.020),vec2(0.,-.004))-.0048); if(md<.5||md>1.5||true) c=mix(c,dk,(1.-smoothstep(-w,w,d))*.85); } }
+  if(uMs.y>0.){ vec2 k=vec2(abs(m.x),m.y); float d=min(min(length(k-vec2(.050,-.001)),length(k-vec2(.068,-.012))),length(k-vec2(.066,.010)))-.0042; c=mix(c,dk,(1.-smoothstep(-w,w,d))*uMs.y); }
+  if(md>.5&&md<1.5){ float k=uMo.y; float d=length((m-vec2(0.,-.028*k))/vec2(.036,.040*k))-1.; d*=.03; c=mix(c,vec3(.36,.07,.10),1.-smoothstep(-w,w,d)); float t=length((m-vec2(0.,-.05*k))/vec2(.026,.022*k))-1.; c=mix(c,vec3(.95,.5,.52),(1.-smoothstep(-w,w,t*.02))*(1.-smoothstep(-w,w,d))); if(st>1.5&&st<2.5){ float f=max(abs(abs(m.x)-.019)-.007*clamp((m.y+.030)/.020,0.,1.),m.y+.008); c=mix(c,vec3(1.),1.-smoothstep(-w,w,f)); } }
+  bool plain=md<.5; float y=abs(m.x),d;
+  if(plain&&st>.5&&st<1.5){ d=abs(length(m-vec2(0.,-.050))-.044)-.0056; d=max(d,-.030-m.y); d=min(d,sg(m,vec2(0.,.020),vec2(0.,-.006))-.0048); }
+  else if(plain&&st>2.5&&st<3.5){ d=abs(length(m-vec2(.006,.034))-.046)-.0056; d=max(d,m.y+.004-m.x*.45); d=max(d,-.030-m.x); d=min(d,sg(m,vec2(0.,.020),vec2(0.,-.010))-.0048); d=min(d,sg(m,vec2(.046,.006),vec2(.054,.016))-.0045); }
+  else { float R=md>1.5&&md<2.5?.040:.030; d=abs(length(vec2(y-R,m.y+.004))-R)-.0052; d=max(d,m.y+.004); d=min(d,sg(m,vec2(0.,.020),vec2(0.,-.004))-.0048);
+   if(plain&&st>3.5){ float t=length((m-vec2(0.,-.036))/vec2(.0205,.027))-1.; t=max(t*.022,m.y+.016); c=mix(c,dk,1.-smoothstep(-w,w,t-.0045)); c=mix(c,vec3(.95,.45,.50),1.-smoothstep(-w,w,t)); c=mix(c,vec3(.72,.24,.32),(1.-smoothstep(-w,w,sg(m,vec2(0.,-.022),vec2(0.,-.044))-.002))*.7); }
+   if(plain&&st>1.5&&st<2.5){ float h=clamp((m.y+.060)/.030,0.,1.), f=max(abs(y-.036)-.0085*h,max(m.y+.027,-.060-m.y)); c=mix(c,dk,1.-smoothstep(-w,w,f-.0042)); c=mix(c,vec3(1.),1.-smoothstep(-w,w,f)); } }
+  c=mix(c,dk,(1.-smoothstep(-w,w,d))*.88); } }
 `;
 const FRAG = /* glsl */`
 in vec3 vN,vW,vR,vC; in vec4 vM; in float vA; out vec4 o; uniform vec4 uTint; uniform vec4 uFlash; uniform float uGold,uFade,uGhost,uDeco;
@@ -78,6 +93,7 @@ const DFRAG = `precision highp float; out vec4 o; void main(){o=vec4(1.);}`;
 
 const col = h => new THREE.Color().setHex(parseInt(h.slice(1), 16), THREE.LinearSRGBColorSpace);
 const lin = h => { const c = col(h); return new THREE.Color(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); };
+const v4 = (v, d) => ({ value: new THREE.Vector4(...(v || d)) });
 let proto = null;
 function protos() {
   const mk = (def, frag, side) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: def, vertexShader: VERT, fragmentShader: frag, side });
@@ -89,7 +105,8 @@ export function propMaterials(meta) { const u = common(meta.s), p = protos(), mk
 export function catMaterials(meta, bones) {
   const f = meta.face, u = {
     ...common(meta.s), uB: { value: bones }, uHC: { value: new THREE.Vector3(...f.c) }, uEP: { value: new THREE.Vector4(...f.eye) },
-    uIL: { value: lin(f.iris[0]) }, uIR: { value: lin(f.iris[1] || f.iris[0]) }, uLid: { value: new THREE.Color(0, 0, 0) }, uEye: { value: new THREE.Vector4(1, 1, 0, 0) }, uMo: { value: new THREE.Vector4(f.mouth, 1, 0, f.blush ?? 0.5) }, uLook: { value: new THREE.Vector2() },
+    uIL: { value: lin(f.iris[0]) }, uIR: { value: lin(f.iris[1] || f.iris[0]) }, uEye: { value: new THREE.Vector4(1, 1, 0, 0) }, uMo: { value: new THREE.Vector4(f.mouth, 1, 0, f.blush ?? 0.5) }, uLook: { value: new THREE.Vector2() },
+    uEs: v4(f.ex, [0, 0, 0, 0.47]), uEm: v4(f.em, [0, 0, 0.17, 0]), uBr: v4(f.br, [0, 0, 0, 0]), uBc: v4(f.bc, [0, 0, 0, 0]), uRg: v4(f.rg, [0, 0, 0, 0]), uMs: v4(f.ms && [0, 1, 2, 3].map(i => f.ms[i] || 0), [0, 0, 0, 0]),
   };
   const p = protos(), mk = m => { const q = m.clone(); q.uniforms = u; return q; };
   return { u, main: mk(p.main), line: mk(p.line), depth: mk(p.depth) };

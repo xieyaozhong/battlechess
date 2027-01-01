@@ -32,3 +32,11 @@ test('42 隻貓的普攻：動作、名稱、打中的樣子、聲音都不一�
   let min = 1e9, who = ''; for (let i = 0; i < 42; i++) for (let j = i + 1; j < 42; j++) { const d = Math.sqrt(sig[ids[i]].reduce((s, x, k) => s + (x - sig[ids[j]][k]) ** 2, 0)); if (d < min) { min = d; who = ids[i] + ' ' + ids[j]; } } assert.ok(min > 60, `太像了：${who} ${min}`); console.log('最像的兩隻', who, Math.round(min));
   for (const c of CATS) assert.equal(!!ATK[c.id].from, c.r > 1, c.id + ' 遠程要有出手位置'); const ps = CATS.filter(c => c.r > 1).map(c => c.p); assert.equal(new Set(ps).size, ps.length, '投射物重複');
 });
+test('類型與品種：八種圓牌、42 個品種都不一樣，站姿擺得出來', async () => {
+  const { KIND, KINDS, BREED } = await import('../src/data/breeds.js'), { Rig, HOME } = await import('../src/view/rig.js'); assert.deepEqual([...KINDS].sort(), [...HABITS].sort()); for (const k of ['c', 'n', 'd']) assert.equal(new Set(KINDS.map(q => KIND[q][k])).size, 8, k); for (const k of KINDS) { assert.equal([...KIND[k].c].length, 1); assert.ok(KIND[k].at); } assert.equal(new Set(KINDS.map(k => HOME[k])).size, 8);
+  assert.deepEqual(Object.keys(BREED).sort(), CATS.map(c => c.id).sort()); assert.equal(new Set(CATS.map(c => BREED[c.id][0])).size, 42); for (const c of CATS) { assert.equal(BREED[c.id].length, 3, c.n); assert.ok(BREED[c.id][2].endsWith('。'), c.n); }
+  for (const c of CATS) { // 每隻貓的骨架：新站姿、走路、睡覺、小動作都不會算出壞掉的數字
+    const b = fs.readFileSync(new URL(`../app/models/${c.id}.bin`, import.meta.url)), m = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()); assert.equal(m.pivots.length, 15, c.n); assert.equal(m.face.ex?.length, 4, c.n); const r = new Rig(m, 3); r.h = c.h;
+    for (const p of [HOME[c.h], 'stand', 'walk', 'run', 'loaf', 'sleep', 'lift', 'cheer', 'dizzy']) { r.pose = p; for (const a of ['puff', 'pat', 'peek', 'scan', 'bat', 'lick']) r.play(a, 1); for (let i = 0; i < 5; i++) r.update(i * 0.37, 0.2); for (const q of r.bones) assert.ok(q.elements.every(Number.isFinite), c.n + ' ' + p); }
+  }
+});
