@@ -1,16 +1,11 @@
 // 貓的骨架與動作。全部用程式算：姿勢是「目標值」，每幀平滑靠過去，攻擊／施放等短動作再疊上去。
 // 腳用落點反推（可伸縮的腿），所以坐下、走路、踏踏都踩得到地。
 import * as THREE from 'three';
+import { ATK } from './attack.js';
+import { F, kf, A } from './keys.js';
 const S = Math.sin, K = Math.cos, D = Math.PI / 180, TAU = Math.PI * 2;
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-const ease = t => t * t * (3 - 2 * t), out3 = t => 1 - (1 - t) ** 3;
-const kf = (t, ks) => { // 關鍵影格 [[t,v],...]
-  if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) { const [a, x] = ks[i - 1], [b, y] = ks[i]; return x + (y - x) * ease((t - a) / (b - a)); } return ks[ks.length - 1][1];
-};
-// 欄位：hips 位移3 旋轉3｜chest 旋轉3｜head 位移3 旋轉3｜earL3 earR3｜tail 4×3｜腳 4×3｜身體拉長
-const F = { ho: 0, hr: 3, cr: 6, eo: 9, er: 12, el: 15, ea: 18, t: 21, ft: 33, len: 45, N: 46 };
 const V = (a, i, x, y, z) => { a[i] = x; a[i + 1] = y; a[i + 2] = z; };
-const A = (a, i, x, y, z) => { a[i] += x; a[i + 1] += y; a[i + 2] += z; };
 
 const POSE = {
   stand(a, t, r) { const b = S(t * 2.2 + r.ph); V(a, F.ho, 0, b * 0.004, 0); V(a, F.cr, -b * 1.2, 0, 0); V(a, F.er, -8 + S(t * 0.7 + r.ph) * 3, S(t * 0.43 + r.ph * 2) * 8, S(t * 0.6 + r.ph) * 3); r.tailIdle(a, t, 1); },
@@ -59,7 +54,7 @@ const ACT = {
   stretch(a, t) { const u = kf(t, [[0, 0], [0.25, 1], [0.7, 1], [1, 0]]); A(a, F.ho, 0, 0.10 * u, -0.05 * u); A(a, F.hr, 32 * u, 0, 0); A(a, F.cr, -2 * u, 0, 0); A(a, F.ft, 0, 0, 0.20 * u); A(a, F.ft + 3, 0, 0, 0.20 * u); A(a, F.er, -38 * u, 0, 0); },
   spin() { },
 };
-const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ'), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
+const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ'), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
 
 export class Rig {
   constructor(meta, seed = 0) {
@@ -68,12 +63,16 @@ export class Rig {
     this.face = { blink: 1, next: 1 + (seed * 0.77) % 3, mode: 0, mouth: 0, open: 1, hold: 0 };
   }
   tailIdle(a, t, k) { const p = this.ph; V(a, F.t, S(t * 0.9 + p) * 7 * k, S(t * 1.4 + p) * 14 * k, 0); V(a, F.t + 3, S(t * 0.9 + p - 0.5) * 8 * k, S(t * 1.4 + p - 0.7) * 15 * k, 0); V(a, F.t + 6, S(t * 0.9 + p - 1) * 10 * k, S(t * 1.4 + p - 1.4) * 17 * k, 0); V(a, F.t + 9, S(t * 0.9 + p - 1.5) * 14 * k, S(t * 1.4 + p - 2.1) * 20 * k, 0); }
+  // 普攻：st 是出手那一刻佔整段的比例；動作函式拿到的 u，0→1 是準備，1→2 是打中後收招
+  attack(id, dur, st, side) { if (!ATK[id]) { this.play('swipe', dur, side > 0); return; } this.acts = this.acts.filter(c => !c.atk); this.acts.push({ atk: ATK[id].f, t: 0, dur, st, v: side }); if (this.acts.length > 4) this.acts.shift(); }
   play(name, dur = 0.4, v = 0) { this.acts.push({ name, t: 0, dur, v }); if (this.acts.length > 3) this.acts.shift(); }
   snap() { this.update(0, 0, null, true); }
   // world：貓的世界矩陣
   update(t, dt, world, snap) {
     const T = this.tgt, C = this.cur; T.fill(0); POSE[this.pose](T, t, this); const k = snap ? 1 : 1 - Math.exp(-dt * this.rate); for (let i = 0; i < F.N; i++) C[i] += (T[i] - C[i]) * k;
-    const a = this.sum; a.set(C); for (let i = this.acts.length - 1; i >= 0; i--) { const c = this.acts[i]; c.t += dt / c.dur; if (c.t >= 1) this.acts.splice(i, 1); else ACT[c.name](a, c.t, this, c.v); }
+    const a = this.sum; a.set(C); for (let i = this.acts.length - 1; i >= 0; i--) { const c = this.acts[i]; c.t += dt / c.dur; if (c.t >= 1) this.acts.splice(i, 1); else if (c.atk) c.atk(a, c.t < c.st ? c.t / c.st : 1 + (c.t - c.st) / (1 - c.st), c.v, c.t * c.dur, this); else ACT[c.name](a, c.t, this, c.v); }
+    // 整隻貓的位移、翻轉、壓扁：以身體中心為支點
+    if (world && (a[F.ro] || a[F.ro + 1] || a[F.ro + 2] || a[F.rr] || a[F.rr + 1] || a[F.rr + 2] || a[F.sq])) { const q = Math.max(0.4, 1 + a[F.sq]), w = 1 / Math.sqrt(q); e1.set(a[F.rr] * D, a[F.rr + 1] * D, a[F.rr + 2] * D); m3.makeTranslation(a[F.ro], a[F.ro + 1] + 0.42, a[F.ro + 2]); m1.makeRotationFromEuler(e1); m3.multiply(m1); m1.makeTranslation(0, -0.42, 0); m3.multiply(m1); m2.makeScale(w, q, w); m3.multiply(m2); m3.premultiply(world); world = m3; }
     a[F.er] += this.headPitch; a[F.er + 1] += this.headYaw;
     const pv = this.pv, L = this.loc, bone = (i, par, o, r, sl = 1) => { const p = pv[i], q = par < 0 ? [0, 0, 0] : pv[par]; e1.set(r[0] * D, r[1] * D, r[2] * D); m1.makeRotationFromEuler(e1); if (sl !== 1) { m2.makeScale(1, 1, sl); m1.multiply(m2); } m1.setPosition(p[0] - q[0] + o[0], p[1] - q[1] + o[1], p[2] - q[2] + o[2]); if (par < 0) L[i].copy(m1); else L[i].multiplyMatrices(L[par], m1); };
     const g = (i) => [a[i], a[i + 1], a[i + 2]], Z = [0, 0, 0], len = a[F.len];

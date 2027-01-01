@@ -91,7 +91,7 @@ export class Battle {
   push(u, from, n = 1, t = 0.35) { if (!u.alive || u.flag & STATUS.cci) return; let h = u.hex; for (let i = 0; i < n; i++) { let b = -1, bd = wd(h, from); for (const q of NB[h]) if (this.occ[q] < 0 && wd(q, from) > bd + 0.2) { bd = wd(q, from); b = q; } if (b < 0) break; h = b; } if (h !== u.hex) { const f = u.hex; this.put(u, h); this.e({ k: 'jump', u: u.i, from: f, to: h, dur: t, h: 0.35, push: 1 }); } this.stun(u, t, { id: 'push' }); }
   pull(u, to, t = 0.4) { const h = this.free(to, 2); if (h >= 0 && wd(h, to) < wd(u.hex, to)) { const f = u.hex; this.put(u, h); this.e({ k: 'jump', u: u.i, from: f, to: h, dur: t, h: 0.3, push: 1 }); } this.stun(u, t, { id: 'push' }); }
   // 投射物：飛到了才生效；目標先倒下就落空
-  shoot(u, t, p, hit, o = {}) { const d = max(0.5, wd(u.hex, t.hex)), dur = o.dur ?? max(0.12, d / (o.sp ?? 7.5)); this.e({ k: 'proj', p, from: u.i, to: t.i, dur, arc: o.arc ?? 0.25, sz: o.sz, hx: o.hx }); this.after(dur, () => { if (t.alive && !(t.flag & STATUS.unt && !o.sure)) hit(t); else o.miss?.(); }); }
+  shoot(u, t, p, hit, o = {}) { const d = max(0.5, wd(u.hex, t.hex)), dur = o.dur ?? max(0.12, d / (o.sp ?? 7.5)); this.e({ k: 'proj', p, from: u.i, to: t.i, dur, arc: o.arc ?? 0.25, sz: o.sz, hx: o.hx, ba: o.ba }); this.after(dur, () => { if (t.alive && !(t.flag & STATUS.unt && !o.sure)) hit(t); else o.miss?.(); }); }
   lob(u, hex, p, hit, o = {}) { const dur = o.dur ?? 0.55; this.e({ k: 'proj', p, from: u.i, hx: hex, dur, arc: o.arc ?? 1.4, sz: o.sz, drop: o.drop }); this.after(dur, hit); }
   // ── 普攻 ──
   strike(u, t, mult = 1, o = {}) {
@@ -119,7 +119,7 @@ export class Battle {
     if (dist(u.hex, t.hex) <= u.b.r) { if (u.cd <= 0 && u.b.ad > 0) { const iv = 1 / u.as; u.cd = iv; u.atkDur = min(0.55, iv); u.atkT = min(0.24, iv * 0.38); u.n++; this.e({ k: 'atk', u: u.i, t: t.i, dur: u.atkDur, m: u.b.r < 2 }); } return; }
     if (u.flag & STATUS.root || u.def.fish === 1 && !u.b.ad) return; const h = this.path(u, forced ? t : null); if (h >= 0) { const dur = 0.42 / u.ms; this.e({ k: 'mv', u: u.i, from: u.hex, to: h, dur }); this.put(u, h); u.moveT = dur; u.moveD = dur; }
   }
-  hitNow(u) { const t = this.units[u.tgt]; if (!t || !this.ok(t) || dist(u.hex, t.hex) > u.b.r + 1) { u.cd = min(u.cd, 0.1); return; } if (u.b.r >= 2) this.shoot(u, t, u.def.p || 'treat', x => this.strike(u, x), { sp: 9 }); else this.strike(u, t); if (u.on.also) for (const f of u.on.also) f(this, u, t); }
+  hitNow(u) { const t = this.units[u.tgt]; if (!t || !this.ok(t) || dist(u.hex, t.hex) > u.b.r + 1) { u.cd = min(u.cd, 0.1); return; } if (u.b.r >= 2) this.shoot(u, t, u.def.p || 'treat', x => this.strike(u, x), { sp: 9, ba: 1 }); else this.strike(u, t); if (u.on.also) for (const f of u.on.also) f(this, u, t); }
   path(u, only) { // 往外擴散找最近的、打得到人的空格
     const { q, pv, occ } = this, fs = only ? [only] : this.foes(u); if (!fs.length) return -1; pv.fill(-2); let a = 0, b = 0; q[b++] = u.hex; pv[u.hex] = -1; let best = -1, bd = 99;
     while (a < b) { const h = q[a++]; for (const x of fs) if (DIST[h * CELLS + x.hex] <= u.b.r) { let c = h; while (pv[c] !== u.hex && pv[c] >= 0) c = pv[c]; return c === u.hex ? -1 : c; } const nb = NB[h]; for (let k = 0; k < nb.length; k++) { const c = nb[k]; if (pv[c] === -2 && occ[c] < 0) { pv[c] = h; q[b++] = c; } } }
