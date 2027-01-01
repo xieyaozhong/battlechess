@@ -63,7 +63,7 @@ class App {
   // ── 圖鑑裡的小舞台：視窗開一個洞，後面的 3D 場景搬到洞裡演 ──
   stage(id, hero) { const o = CAT[id].o; this.demo = { id, hero }; document.body.classList.add('staging'); this.arena.home = false; this.arena.sync([], { quiet: true }); this.arena.demo(id); this.world.clan(o, o); this.stageMove(true); }
   unstage() { if (!this.demo) return; this.demo = null; document.body.classList.remove('staging'); this.arena.demo(null); this.arena.home = true; this.world.clan('me', this.floor); this.arena.sync(this.cast, { quiet: true }); this.game.layout(); }
-  stageMove(now) { const d = this.demo, r = d.hero.getBoundingClientRect(), k = [r.left, r.top, r.width, r.height].map(Math.round).join(); if (k !== d.k) { d.k = k; this.world.region({ x: r.left + 6, y: r.top + 14, w: r.width - 12, h: r.height - 22, bench: false, p: 33 }, true); } if (!d.on && this.arena.b) { d.on = true; d.hero.classList.add('on'); } }
+  stageMove(now) { const d = this.demo, r = d.hero.getBoundingClientRect(), k = [r.left, r.top, r.width, r.height].map(Math.round).join(); if (k !== d.k) { d.k = k; this.world.region({ x: r.left + 6, y: r.top + 14, w: r.width - 12, h: r.height - 22, bench: false, p: 33 }, true); } if (!d.on && this.arena.m.get('m1')?.body) { d.on = true; d.hero.classList.add('on'); } }
   // ── 圖鑑 ──
   codex(tab = 0) {
     const tabs = ['貓咪', '羈絆', '裝備'], body = h('div'), bar = h('div.tabs', {}, tabs.map((t, i) => h('button' + (i === tab ? '.on' : ''), { onclick: () => { snd.play('tap'); this.codex(i); } }, t))); const COL = ['', '#b98549', '#5f9a4c', '#3f7fc0', '#9a5fc0', '#e8a520'];
