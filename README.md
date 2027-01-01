@@ -62,8 +62,10 @@ npm run build       # 產生 index.html、sw.js 和 app/ 裡的程式
 | `src/view/` | 3D 場景、貓的動作、特效。42 種普攻在 `attack.js`，八種站姿在 `rig.js` 的 `HOME`，眼神和嘴型在 `catmat.js` |
 | `src/audio.js` | 音效、配樂、貓叫 |
 | `src/ui/` | 介面，`online.js` 是大廳和對戰中的連線介面 |
-| `tools/forge/` | 貓和道具的造型。`cast.mjs` 一隻貓一段：品種、體型、毛色、配件。改完跑 `npm run models` |
+| `tools/forge/` | 貓和道具的造型。`cast.mjs` 一隻貓一段：品種、體型、毛色、配件；`foes.mjs` 天敵、`things.mjs` 招式丟的東西、`yard.mjs` 天井擺設、`icons.mjs` 裝備圖示 |
 | `tools/balance.mjs` | 讓電腦自己打很多局，看哪隻貓太強或太弱：`npm run balance -- 100` |
+
+模型是用數學形狀捏的：先算出很細的表面，`mesh.mjs` 簡化成幾千個三角形，花紋、毛流、縫線和木紋由 `bake.mjs` 畫成兩張貼圖（顏色、起伏）。所以手機要畫的三角形變少，細節反而變多。改完造型跑 `npm run models`，全部約 15 分鐘；只做幾個就在後面加名字：`npm run models -- daju bench`。
 
 頭像和裝備圖是用 3D 模型拍的。要重拍，先準備好 Chrome 和 Playwright，再跑：
 
@@ -77,7 +79,7 @@ App 圖示是一顆長了貓耳朵的象棋子，用光線追蹤畫的：臉上�
 
 想一次看完所有普攻，可以把連續畫面拍成一張圖：`PAGE=tools/atksheet.js CHROME=/path/to/chrome node tools/shot.mjs 普攻.png 2400x180 "ids=daju&dir=side"`。
 
-想把貓排在一起比造型，用同樣的方法換一頁：`PAGE=tools/sheet.js CHROME=/path/to/chrome node tools/shot.mjs 造型.png 1750x1500 "ids=daju,zhennai,shihu&cols=3&pose=home"`。
+想把貓排在一起比造型，用同樣的方法換一頁：`PAGE=tools/sheet.js CHROME=/path/to/chrome node tools/shot.mjs 造型.png 1750x1500 "ids=daju,zhennai,shihu&cols=3&pose=home"`。道具和天敵換成 `tools/propsheet.js`，每格會自動放大到剛好。
 
 介面新增了沒用過的字，要重做字型檔：`python3 tools/fonts.py 字型套件資料夾`。
 

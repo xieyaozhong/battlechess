@@ -86,6 +86,17 @@ export const tube = (pts, r, r2 = r) => {
   let R = 0; for (const p of pts) R = mx(R, H(p[0] - x, p[1] - y, p[2] - z));
   return { f: (a, b, c) => { let d = 1e9; for (const q of cs) d = mn(d, q.f(a, b, c)); return d; }, b: [x, y, z, R + mx(r, r2)] };
 };
+// 旋轉成形：畫一半的輪廓 [半徑, 高度]，繞著 Y 軸轉一圈（瓶子、盆子、茶壺、齒輪感的桶子）
+export const lathe = (pts, c = [0, 0, 0], rd = 0, rot) => {
+  let R = 0; for (const p of pts) R = mx(R, H(p[0], p[1])); if (pts[0][0] === 0 && pts[pts.length - 1][0] === 0) pts = [...pts, [-R, pts[pts.length - 1][1]], [-R, pts[0][1]]]; const n = pts.length; // 貼著軸心的兩端往另一邊延伸，中間才是實心
+  return wrap((x, yy, z) => { const r = H(x, z); let d = 1e9, s = 1; for (let i = 0, j = n - 1; i < n; j = i++) { const ex = pts[j][0] - pts[i][0], ey = pts[j][1] - pts[i][1], wx = r - pts[i][0], wy = yy - pts[i][1], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey)), bx = wx - ex * t, by = wy - ey * t; d = mn(d, bx * bx + by * by); const c1 = yy >= pts[i][1], c2 = yy < pts[j][1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; } return s * sq(d) - rd; }, c, rot, R + rd);
+};
+// 平滑曲線：經過每個點，中間補 k 段
+export const spl = (P, k = 4) => { const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[mx(0, i - 1)], b = P[i], c = P[i + 1], d = P[mn(P.length - 1, i + 2)]; for (let j = 0; j < k; j++) { const t = j / k, u = t * t, v = u * t; o.push(b.map((_, q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * v))); } } o.push(P[P.length - 1]); return o; };
+// 粗細會變的管子：rs 跟著點走
+export const worm = (pts, rs) => { const cs = []; for (let i = 0; i < pts.length - 1; i++) cs.push(cap(pts[i], pts[i + 1], rs[i], rs[i + 1])); let x = 0, y = 0, z = 0; for (const p of pts) { x += p[0]; y += p[1]; z += p[2]; } x /= pts.length; y /= pts.length; z /= pts.length; let R = 0; for (const p of pts) R = mx(R, H(p[0] - x, p[1] - y, p[2] - z)); return { f: (a, b, c) => { let d = 1e9; for (const q of cs) { const lb = H(a - q.b[0], b - q.b[1], c - q.b[2]) - q.b[3]; if (lb < d) d = mn(d, q.f(a, b, c)); } return d; }, b: [x, y, z, R + mx(...rs)] }; };
+// 表面起伏：h(x,y,z) 往外凸多少
+export const bumpy = (p, h, a = 0.01) => ({ f: (x, y, z) => { const d = p.f(x, y, z); return d > 0.05 + a ? d - a : d - h(x, y, z); }, b: [p.b[0], p.b[1], p.b[2], p.b[3] + a] });
 // 空殼：把形狀挖成薄殼（帽子、碗、箱子）
 export const shell = (p, t) => ({ f: (x, y, z) => ab(p.f(x, y, z) + t) - t, b: p.b });
 export const cut = (p, q, k = 0) => ({ f: (x, y, z) => { const a = p.f(x, y, z), b = -q.f(x, y, z); return k ? smax(a, b, k) : mx(a, b); }, b: p.b });

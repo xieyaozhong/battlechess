@@ -1,13 +1,14 @@
-// 貓的材質：頂點顏色＋骨架，臉（眼睛、嘴巴、腮紅）直接在著色器裡畫，放多大都清楚，也能隨時換表情
+// 貓的材質：貼圖（顏色、毛流與縫線的起伏）＋骨架，臉（眼睛、嘴巴、腮紅）直接在著色器裡畫，放多大都清楚，也能隨時換表情
 import * as THREE from 'three';
 import { G, LIGHT, LIN } from './shade.js';
 
+export const UV = 65535 / 4095; // 貼圖座標只用 12 位元，這裡放大回 0~1
 const VERT = /* glsl */`
 #ifndef PROP
 uniform mat4 uB[15];
 #endif
 uniform float uS; uniform vec2 uRes; uniform float uOut;
-in vec4 aN,aC,aM,aB; out vec3 vN,vW,vR,vC; out vec4 vM; out float vA;
+in vec4 aN,aM,aB; in vec2 aU; out vec3 vN,vW,vR; out vec4 vM; out vec2 vU;
 void main(){ vec3 p=position.xyz*uS;
 #ifdef PROP
  mat4 m=modelMatrix;
@@ -18,10 +19,11 @@ void main(){ vec3 p=position.xyz*uS;
  float w=aB.z; mat4 m=uB[int(aB.x*255.+.5)]*w+uB[int(aB.y*255.+.5)]*(1.-w);
 #endif
 
- vec4 W=m*vec4(p,1.); vec3 n=normalize(mat3(m)*aN.xyz); vN=n; vW=W.xyz; vR=p; vC=aC.rgb; vA=aC.a; vM=aM;
+ vec4 W=m*vec4(p,1.); vec3 n=normalize(mat3(m)*aN.xyz); vN=n; vW=W.xyz; vR=p; vU=aU*${UV.toFixed(7)}; vM=vec4(aM.xyz*8.2258065,aM.w*255.); // vM：陰影、發光、皮毛、描邊
  vec4 mv=viewMatrix*W;
 #ifdef OUTLINE
- mv.z-=.03; gl_Position=projectionMatrix*mv; vec3 e=mat3(viewMatrix)*n; gl_Position.xy+=normalize(e.xy+1e-4)*uOut*aM.w*gl_Position.w*2./uRes;
+ vec2 q=normalize((mat3(viewMatrix)*n).xy+1e-4)*uOut*vM.w*2./uRes; mv.z+=mix(.004-min(0.,q.y)*-mv.z/projectionMatrix[1][1]*1.25,-.03,smoothstep(.03,.24,p.y)); // 靠近地面、往下描的線往前挪一點點，才不會被地板切斷
+ gl_Position=projectionMatrix*mv; gl_Position.xy+=q*gl_Position.w;
 #else
  gl_Position=projectionMatrix*mv;
 #endif
@@ -72,8 +74,10 @@ void face(inout vec3 c,inout float em,inout float gl,vec3 r){ vec2 p=r.xy-uHC.xy
   c=mix(c,dk,(1.-smoothstep(-w,w,d))*.88); } }
 `;
 const FRAG = /* glsl */`
-in vec3 vN,vW,vR,vC; in vec4 vM; in float vA; out vec4 o; uniform vec4 uTint; uniform vec4 uFlash; uniform float uGold,uFade,uGhost,uDeco;
-void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vW); vec3 c=lin(vC); float em=vM.y, gl=vM.x, fur=vM.z;
+in vec3 vN,vW,vR; in vec4 vM; in vec2 vU; out vec4 o; uniform sampler2D uTx,uTn; uniform vec4 uTint; uniform vec4 uFlash; uniform float uGold,uFade,uGhost,uDeco;
+// 起伏圖：不存切線，用相鄰像素算出貼圖的方向（和 tools/forge/bake.mjs 同一套算法）
+vec3 bump(vec3 N,vec2 q){ q=q*2.-1.; vec3 a=dFdx(vW),b=dFdy(vW); vec2 s=dFdx(vU),t=dFdy(vU); vec3 bp=cross(b,N),ap=cross(N,a),T=bp*s.x+ap*t.x,B=bp*s.y+ap*t.y; float m=max(dot(T,T),dot(B,B)); return m>0.?normalize((T*q.x+B*q.y)*inversesqrt(m)+N*sqrt(max(.04,1.-dot(q,q)))):N; }
+void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vW), tn=texture(uTn,vU).rgb; vec3 c=lin(texture(uTx,vU).rgb); float em=vM.y, gl=tn.b, fur=vM.z; N=bump(N,tn.rg);
  if(uFade<1.){ float h=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453); if(h>uFade) discard; }
  
 #ifndef PROP
@@ -84,11 +88,11 @@ void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vW); vec3 c=lin(vC
 
  if(uGold>0.){ float g=dot(c,vec3(.3,.55,.15)); vec3 q=mix(vec3(.55,.28,.05),vec3(1.,.78,.25),smoothstep(0.,.6,g)); c=mix(c,q,uGold*(1.-em)); gl=max(gl,uGold*.75*(1.-em)); }
  c=mix(c,c*uTint.rgb*1.5,uTint.a);
- vec3 L=lit(c,N,vW,V,vA,gl,em,fur); L=mix(L,uFlash.rgb*1.3,uFlash.a);
+ vec3 L=lit(c,N,vW,V,vM.x,gl,em,fur); L=mix(L,uFlash.rgb*1.3,uFlash.a);
  if(uGhost>0.){ float f=pow(1.-clamp(dot(N,V),0.,1.),1.6); L=mix(L,uTint.rgb*(f*1.6+.35),uGhost); }
  o=vec4(tone(L),1.); }`;
-const OFRAG = /* glsl */`precision highp float; in vec3 vN,vW,vR,vC; in vec4 vM; in float vA; out vec4 o; uniform vec4 uLine; uniform float uFade,uExpo; uniform vec3 uSky,uKey;
-void main(){ if(uFade<1.) discard; vec3 c=pow(vC,vec3(2.2))*.16*(uSky+uKey*.6)+vec3(.012,.008,.012); c=mix(c,uLine.rgb,uLine.a); o=vec4(pow(c*uExpo,vec3(1./2.2)),1.); }`;
+const OFRAG = /* glsl */`precision highp float; in vec2 vU; out vec4 o; uniform sampler2D uTx; uniform vec4 uLine; uniform float uFade,uExpo; uniform vec3 uSky,uKey;
+void main(){ if(uFade<1.) discard; vec3 c=pow(texture(uTx,vU).rgb,vec3(2.2))*.16*(uSky+uKey*.6)+vec3(.012,.008,.012); c=mix(c,uLine.rgb,uLine.a); o=vec4(pow(c*uExpo,vec3(1./2.2)),1.); }`;
 const DFRAG = `precision highp float; out vec4 o; void main(){o=vec4(1.);}`;
 
 const col = h => new THREE.Color().setHex(parseInt(h.slice(1), 16), THREE.LinearSRGBColorSpace);
@@ -99,12 +103,12 @@ function protos() {
   const mk = (def, frag, side) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: def, vertexShader: VERT, fragmentShader: frag, side });
   return proto ||= { main: mk({}, LIGHT + LIN + FACE + FRAG, THREE.FrontSide), line: mk({ OUTLINE: 1 }, OFRAG, THREE.BackSide), depth: mk({}, DFRAG, THREE.FrontSide), pmain: mk({ PROP: 1 }, LIGHT + LIN + FRAG, THREE.FrontSide), pline: mk({ PROP: 1, OUTLINE: 1 }, OFRAG, THREE.BackSide), pdepth: mk({ PROP: 1 }, DFRAG, THREE.FrontSide) };
 }
-const common = s => ({ ...G, uS: { value: s }, uOut: { value: 1.6 }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uGold: { value: 0 }, uFade: { value: 1 }, uGhost: { value: 0 }, uDeco: { value: 1 }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) } });
-export function propMaterials(meta) { const u = common(meta.s), p = protos(), mk = m => { const q = m.clone(); q.uniforms = u; return q; }; return { u, main: mk(p.pmain), line: mk(p.pline), depth: mk(p.pdepth) }; }
+const common = (s, maps) => ({ ...G, uTx: { value: maps?.[0] || null }, uTn: { value: maps?.[1] || null }, uS: { value: s }, uOut: { value: 1.6 }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uGold: { value: 0 }, uFade: { value: 1 }, uGhost: { value: 0 }, uDeco: { value: 1 }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) } });
+export function propMaterials(meta) { const u = common(meta.s, meta.maps), p = protos(), mk = m => { const q = m.clone(); q.uniforms = u; return q; }; return { u, main: mk(p.pmain), line: mk(p.pline), depth: mk(p.pdepth) }; }
 // 一隻貓一組 uniform；著色器程式所有貓共用
 export function catMaterials(meta, bones) {
   const f = meta.face, u = {
-    ...common(meta.s), uB: { value: bones }, uHC: { value: new THREE.Vector3(...f.c) }, uEP: { value: new THREE.Vector4(...f.eye) },
+    ...common(meta.s, meta.maps), uB: { value: bones }, uHC: { value: new THREE.Vector3(...f.c) }, uEP: { value: new THREE.Vector4(...f.eye) },
     uIL: { value: lin(f.iris[0]) }, uIR: { value: lin(f.iris[1] || f.iris[0]) }, uEye: { value: new THREE.Vector4(1, 1, 0, 0) }, uMo: { value: new THREE.Vector4(f.mouth, 1, 0, f.blush ?? 0.5) }, uLook: { value: new THREE.Vector2() },
     uEs: v4(f.ex, [0, 0, 0, 0.47]), uEm: v4(f.em, [0, 0, 0.17, 0]), uBr: v4(f.br, [0, 0, 0, 0]), uBc: v4(f.bc, [0, 0, 0, 0]), uRg: v4(f.rg, [0, 0, 0, 0]), uMs: v4(f.ms && [0, 1, 2, 3].map(i => f.ms[i] || 0), [0, 0, 0, 0]),
   };
@@ -112,8 +116,10 @@ export function catMaterials(meta, bones) {
   return { u, main: mk(p.main), line: mk(p.line), depth: mk(p.depth) };
 }
 export function geometry(buf, n, idx) { // 20 位元組一個頂點 → 拆成 three 看得懂的屬性
-  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), P = new Int16Array(n * 4), N = new Int8Array(n * 4), C = new Uint8Array(n * 4), M = new Uint8Array(n * 4), Bn = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) { const a = i * 20, q = i * 4; for (let c = 0; c < 3; c++) { P[q + c] = dv.getInt16(a + c * 2, true); N[q + c] = dv.getInt8(a + 8 + c); } P[q + 3] = 32767; Bn[q] = buf[a + 6]; Bn[q + 1] = buf[a + 7]; Bn[q + 2] = dv.getInt8(a + 11) * 2.008; for (let c = 0; c < 4; c++) { C[q + c] = buf[a + 12 + c]; M[q + c] = buf[a + 16 + c]; } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 4, true)); g.setAttribute('aN', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(Bn, 4, true));
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), P = new Int16Array(n * 4), N = new Int8Array(n * 4), U = new Uint16Array(n * 2), M = new Uint8Array(n * 4), Bn = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) { const a = i * 20, q = i * 4; for (let c = 0; c < 3; c++) { P[q + c] = dv.getInt16(a + c * 2, true); N[q + c] = dv.getInt8(a + 8 + c); } P[q + 3] = 32767; Bn[q] = buf[a + 6]; Bn[q + 1] = buf[a + 7]; Bn[q + 2] = Math.round(dv.getInt8(a + 11) * 255 / 31); U[i * 2] = dv.getUint16(a + 12, true); U[i * 2 + 1] = dv.getUint16(a + 14, true); for (let c = 0; c < 4; c++) M[q + c] = buf[a + 16 + c]; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 4, true)); g.setAttribute('aN', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aU', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(Bn, 4, true));
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(idx) : idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 99); return g;
 }
+export function texture(img) { const t = new THREE.Texture(img); t.onUpdate = () => { t.onUpdate = null; if (img.close) img.close(); else if (img.getContext) img.width = img.height = 1; }; t.flipY = false; // 上傳到顯示卡之後就把原圖丟掉，省記憶體
+  t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; }

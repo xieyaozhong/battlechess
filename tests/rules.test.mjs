@@ -46,3 +46,9 @@ test('圖示：尺寸正確，安裝清單、頁面、離線快取都指得到�
   const ap = html.match(/apple-touch-icon" href="([^"?]+)\?v=([0-9a-f]{8})"/), tab = html.match(/rel="icon"[^>]*href="([^"?]+)\?v=([0-9a-f]{8})"/); assert.deepEqual(png(ap[1]), [180, 180, 2], 'iPhone 圖示不能有透明，不然會變黑底'); assert.deepEqual(png(tab[1]), [96, 96, 6]); assert.equal(m.icons[0].src.split('?v=')[1], ap[2]);
   assert.ok(html.includes('app/img/mark.webp?v=')); assert.ok(rd('sw.js').toString().includes('app/img/mark.webp')); assert.ok(rd('app/img/mark.webp').length < 80000); assert.ok(!/__[A-Z]+__/.test(html));
 });
+test('模型：檔案完整、面數不超標，天井的貼圖拼得起來', async () => {
+  const dir = new URL('../app/models/', import.meta.url), M = {}; let total = 0;
+  for (const f of fs.readdirSync(dir)) { const b = fs.readFileSync(new URL(f, dir)), hl = b.readUInt32LE(0), m = JSON.parse(b.subarray(4, 4 + hl).toString()), o = 4 + hl + m.vl + m.il; assert.equal(m.tx?.length, 3, f + ' 是舊格式'); assert.equal(o + m.tx[1] + m.tx[2], b.length, f); for (const q of [o, o + m.tx[1]]) assert.equal(b.toString('latin1', q, q + 4) + b.toString('latin1', q + 8, q + 12), 'RIFFWEBP', f); assert.ok(m.t / 3 <= (m.prop ? 5300 : 6000), `${f} 有 ${m.t / 3} 面`); assert.equal(m.tx[0] % 32, 0, f); M[f.slice(0, -4)] = m; total += b.length; }
+  for (const c of CATS) assert.ok(M[c.id] && !M[c.id].prop, c.n); assert.ok(total < 6 * 1048576, '模型太大：' + total);
+  const { jigsaw } = await import('../src/view/world.js'), L = ['bench', 'potA', 'potB', 'potC', 'jar', 'stool', 'lamp', 'fan', 'crate', 'teapot', 'water', 'scooter', 'tree', 'box', 'boxc', 'slipper'].map(k => [k, M[k].tx[0]]), [at, W, H] = jigsaw(L); assert.ok(W <= 2048 && H <= 2048, '手機貼圖上限'); for (const [a, s] of L) { const [x, y] = at[a]; assert.ok(x + s <= W && y + s <= H, a); for (const [b, t] of L) if (a !== b) { const [u, v] = at[b]; assert.ok(x + s <= u || u + t <= x || y + s <= v || v + t <= y, a + ' 和 ' + b + ' 疊到'); } }
+});
