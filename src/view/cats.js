@@ -8,7 +8,7 @@ export const setBase = b => { base = b; };
 export function decode(ab) { // [u32 標頭長度][JSON][頂點][索引]
   const dv = new DataView(ab), hl = dv.getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, hl))); let o = 4 + hl;
   const vb = new Uint8Array(ab, o, meta.vl); o += meta.vl; const ib = new Uint8Array(ab, o, meta.il), v = new Uint8Array(meta.n * 20), ix = new Uint8Array(meta.t * 4);
-  MeshoptDecoder.decodeVertexBuffer(v, meta.n, 20, vb); MeshoptDecoder.decodeIndexBuffer(ix, meta.t, 4, ib); meta.geo = geometry(v, meta.n, new Uint32Array(ix.buffer)); return meta;
+  MeshoptDecoder.decodeVertexBuffer(v, meta.n, 20, vb); MeshoptDecoder.decodeIndexBuffer(ix, meta.t, 4, ib); meta.geo = geometry(v, meta.n, new Uint32Array(ix.buffer)); if (!meta.prop) { const q = new DataView(v.buffer); let t = 0; for (let i = 0; i < meta.n; i++) { const b = v[i * 20 + 6]; if (b >= 3 && b <= 5) t = Math.max(t, q.getInt16(i * 20 + 2, true)); } meta.tall = t / 32767 * meta.s; } return meta; // tall：連耳朵帽子的高度
 }
 export function loadModel(id) {
   if (!cache.has(id)) cache.set(id, (async () => { await MeshoptDecoder.ready; for (let k = 0; ; k++) { try { const r = await fetch(base + id + '.bin' + (globalThis.__V ? '?v=' + globalThis.__V : '')); if (!r.ok) throw new Error(r.status + ' ' + id); const m = decode(await r.arrayBuffer()); cache.get(id).done = m; return m; } catch (e) { if (k > 2) { cache.delete(id); throw e; } await new Promise(s => setTimeout(s, 500 * (k + 1))); } } })());
