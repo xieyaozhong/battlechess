@@ -40,3 +40,9 @@ test('類型與品種：八種圓牌、42 個品種都不一樣，站姿擺得�
     for (const p of [HOME[c.h], 'stand', 'walk', 'run', 'loaf', 'sleep', 'lift', 'cheer', 'dizzy']) { r.pose = p; for (const a of ['puff', 'pat', 'peek', 'scan', 'bat', 'lick']) r.play(a, 1); for (let i = 0; i < 5; i++) r.update(i * 0.37, 0.2); for (const q of r.bones) assert.ok(q.elements.every(Number.isFinite), c.n + ' ' + p); }
   }
 });
+test('圖示：尺寸正確，安裝清單、頁面、離線快取都指得到檔案', () => {
+  const rd = f => fs.readFileSync(new URL('../' + f, import.meta.url)), png = f => { const b = rd(f); assert.equal(b.toString('latin1', 1, 4), 'PNG', f); return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]]; }, html = rd('index.html').toString(), m = JSON.parse(rd('manifest.webmanifest'));
+  for (const i of m.icons) { const [f, v] = i.src.split('?v='); assert.match(v, /^[0-9a-f]{8}$/); assert.equal(png(f).slice(0, 2).join('x'), i.sizes); } assert.ok(m.icons.some(i => i.purpose === 'maskable'));
+  const ap = html.match(/apple-touch-icon" href="([^"?]+)\?v=([0-9a-f]{8})"/), tab = html.match(/rel="icon"[^>]*href="([^"?]+)\?v=([0-9a-f]{8})"/); assert.deepEqual(png(ap[1]), [180, 180, 2], 'iPhone 圖示不能有透明，不然會變黑底'); assert.deepEqual(png(tab[1]), [96, 96, 6]); assert.equal(m.icons[0].src.split('?v=')[1], ap[2]);
+  assert.ok(html.includes('app/img/mark.webp?v=')); assert.ok(rd('sw.js').toString().includes('app/img/mark.webp')); assert.ok(rd('app/img/mark.webp').length < 80000); assert.ok(!/__[A-Z]+__/.test(html));
+});

@@ -1,5 +1,5 @@
 // 離線也能玩：頁面每次都向網路確認有沒有新版，其他檔案（網址帶版本）先用快取
-const V = '__V__', C = 'xmzq-' + V, CORE = ['./', 'manifest.webmanifest', 'app/__JS__', 'app/__CSS__', 'app/fonts/b.woff2?v=' + V, 'app/fonts/r.woff2?v=' + V, 'app/img/cats.webp?v=' + V, 'app/img/items.webp?v=' + V];
+const V = '__V__', C = 'xmzq-' + V, CORE = ['./', 'manifest.webmanifest', 'app/__JS__', 'app/__CSS__', 'app/fonts/b.woff2?v=' + V, 'app/fonts/r.woff2?v=' + V, 'app/img/cats.webp?v=' + V, 'app/img/items.webp?v=' + V, 'app/img/mark.webp?v=' + V];
 const ALL = __ALL__; // 其餘的貓和圖：進遊戲後在背景慢慢抓
 self.addEventListener('message', e => { if (e.data === 'all') e.waitUntil((async () => { const c = await caches.open(C); for (const p of ALL) { const u = p + '?v=' + V; if (!(await c.match(u))) await c.add(u).catch(() => { }); } })()); });
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));

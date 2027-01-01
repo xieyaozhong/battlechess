@@ -73,6 +73,8 @@ OUT=.cache/icons node tools/forge/build.mjs --icons
 CHROME=/path/to/chrome node tools/portraits.mjs
 ```
 
+App 圖示是一顆長了貓耳朵的象棋子，用光線追蹤畫的：臉上的漆和立體形狀都在 `tools/icon.js`。改完刪掉 `.cache/icon` 再跑 `CHROME=/path/to/chrome node tools/icon.mjs`，會一次產生 iPhone、Android、瀏覽器分頁和載入畫面用的圖，約 12 分鐘。
+
 想一次看完所有普攻，可以把連續畫面拍成一張圖：`PAGE=tools/atksheet.js CHROME=/path/to/chrome node tools/shot.mjs 普攻.png 2400x180 "ids=daju&dir=side"`。
 
 想把貓排在一起比造型，用同樣的方法換一頁：`PAGE=tools/sheet.js CHROME=/path/to/chrome node tools/shot.mjs 造型.png 1750x1500 "ids=daju,zhennai,shihu&cols=3&pose=home"`。
