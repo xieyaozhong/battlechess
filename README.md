@@ -60,4 +60,6 @@ CHROME=/path/to/chrome node tools/portraits.mjs
 
 ## 授權
 
-程式、造型、圖像和聲音採 MIT 授權。用到的開放原始碼有 three.js、meshoptimizer 和昭源環方字型（Chiron GoRound TC），條款在 [app/licenses.txt](app/licenses.txt)。
+程式、造型、圖像、音效和配樂採 MIT 授權。用到的開放原始碼有 three.js、meshoptimizer 和昭源環方字型（Chiron GoRound TC），條款在 [app/licenses.txt](app/licenses.txt)。
+
+貓叫聲是真貓錄音，來自 freesound.org 上 CC0 與 CC BY 的作品，經過剪輯、降噪、調整音量與音高。每一段的錄音者和出處列在 [app/snd/credits.json](app/snd/credits.json)，遊戲裡的「設定」也看得到。剪接方式寫在 [tools/voices.py](tools/voices.py)。
