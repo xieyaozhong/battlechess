@@ -20,7 +20,7 @@
 
 | 內容 | 數量 |
 | --- | --- |
-| 貓 | 42 隻，各有造型和技能 |
+| 貓 | 42 隻，各有造型、普攻動作、絕招和真貓叫聲 |
 | 羈絆 | 7 個地盤、8 種習性 |
 | 裝備 | 8 種材料、36 種合成 |
 | 機緣 | 37 張，另外每種羈絆各有一張徽章 |
@@ -43,7 +43,8 @@ npm run build       # 產生 index.html、sw.js 和 app/ 裡的程式
 | `src/data/` | 貓、羈絆、裝備、機緣的數值和說明文字 |
 | `src/sim/` | 戰鬥規則。和畫面分開，同一個種子結果一定相同 |
 | `src/game/` | 整局流程和電腦對手 |
-| `src/view/` | 3D 場景、貓的動作、特效 |
+| `src/view/` | 3D 場景、貓的動作、特效。42 種普攻在 `attack.js` |
+| `src/audio.js` | 音效、配樂、貓叫 |
 | `src/ui/` | 介面 |
 | `tools/forge/` | 貓和道具的造型。改完跑 `npm run models` |
 | `tools/balance.mjs` | 讓電腦自己打很多局，看哪隻貓太強或太弱：`npm run balance -- 100` |
@@ -55,6 +56,8 @@ OUT=.cache/hi node tools/forge/build.mjs --hi
 OUT=.cache/icons node tools/forge/build.mjs --icons
 CHROME=/path/to/chrome node tools/portraits.mjs
 ```
+
+想一次看完所有普攻，可以把連續畫面拍成一張圖：`PAGE=tools/atksheet.js CHROME=/path/to/chrome node tools/shot.mjs 普攻.png 2400x180 "ids=daju&dir=side"`。
 
 介面新增了沒用過的字，要重做字型檔：`python3 tools/fonts.py 字型套件資料夾`。
 

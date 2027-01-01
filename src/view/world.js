@@ -64,11 +64,11 @@ export class World {
   }
   // 讓棋盤剛好放進畫面上沒被介面擋住的區域
   resize(w, h, dpr) { this.w = w; this.h = h; this.dpr = Math.min(this.maxDpr, dpr || 1); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; G.uRes.value.set(w * this.dpr, h * this.dpr); if (this.regT) this.region(this.regT, true); }
-  region(g, now) { this.regT = { ...g, p: 47 + Math.max(0, Math.min(10, (g.h / g.w - 0.82) * 34)) }; if (now || !this.reg) { this.reg = { ...this.regT }; this.box = this.goal(); } }
+  region(g, now) { this.regT = { ...g, p: g.p ?? 47 + Math.max(0, Math.min(10, (g.h / g.w - 0.82) * 34)) }; if (now || !this.reg) { this.reg = { ...this.regT }; this.box = this.goal(); } }
   // 鏡頭要框住的範圍 [左, 右, 後, 前, 長板凳]：平常是整個棋盤，開打時跟著貓
   goal() { const f = this.focus; return f ? [...f, f[3]] : [-3.9, 3.9, -3.9, 3.6, this.regT?.bench === false ? 4.1 : BENCH_Z + 0.45]; } // 直的空間夠，鏡頭就站高一點，前後排的貓比較不會互相擋住
   fit() {
-    const { cam, w, h, reg: R } = this, [x0, x1, z0, z1, zb] = this.box, cx = (x0 + x1) / 2, pts = []; for (const x of [x0, x1]) pts.push([x, 0, z0], [cx + (x - cx) * 0.86, 1.45, z0 + 0.3], [x, 0, z1], [cx + (x - cx) * 0.96, 0.2, zb]);
+    const { cam, w, h, reg: R } = this, [x0, x1, z0, z1, zb] = this.box, cx = (x0 + x1) / 2, pts = []; for (const x of [x0, x1]) pts.push([x, 0, z0], [cx + (x - cx) * 0.86, 1.45, z0 + 0.3], [x, 0, z1], [cx + (x - cx) * 0.915, 0.2, zb]);
     const f = (R.p || this.pitch) * Math.PI / 180, v = new THREE.Vector3(), zc = (z0 + z1) / 2 + 0.15; let lo = 9, hi = 60, bb; cam.clearViewOffset(); for (let k = 0; k < 16; k++) { const d = (lo + hi) / 2; cam.position.set(cx, Math.sin(f) * d, Math.cos(f) * d + zc); cam.lookAt(cx, 0, zc); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); bb = [1e9, 1e9, -1e9, -1e9]; for (const p of pts) { v.set(...p).project(cam); const X = (v.x * 0.5 + 0.5) * w, Y = (0.5 - v.y * 0.5) * h; bb[0] = Math.min(bb[0], X); bb[1] = Math.min(bb[1], Y); bb[2] = Math.max(bb[2], X); bb[3] = Math.max(bb[3], Y); } if (bb[2] - bb[0] > R.w || bb[3] - bb[1] > R.h) lo = d; else hi = d; }
     const dx = (bb[0] + bb[2]) / 2 - (R.x + R.w / 2), dy = (bb[1] + bb[3]) / 2 - (R.y + R.h / 2); cam.setViewOffset(w, h, dx + this.off[0], dy + this.off[1], w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.hexPx = this.toScreen(cx + 0.59, 0, zc)[0] - this.toScreen(cx - 0.59, 0, zc)[0];
   }
