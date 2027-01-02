@@ -54,9 +54,9 @@ SOFTWARE.
 
 ------------------------------------------------------------
 
-貓叫聲（app/snd/cats.mp3）
+貓叫聲（app/snd/cats.mp3）與天敵的叫聲（app/snd/foes.mp3）
 
-全部是真貓錄音，從 freesound.org 與 archive.org 取得，經過剪輯、降噪、調整音量與音高。CC BY 3.0：https://creativecommons.org/licenses/by/3.0/　CC BY 4.0：https://creativecommons.org/licenses/by/4.0/　CC0：https://creativecommons.org/publicdomain/zero/1.0/
+都是公開分享的錄音，經過剪輯、降噪、調整音量與音高。CC BY 3.0：https://creativecommons.org/licenses/by/3.0/　CC BY 4.0：https://creativecommons.org/licenses/by/4.0/　CC0：https://creativecommons.org/publicdomain/zero/1.0/
 
 20100423.hungry.cats.02.wav，dobroide，CC BY 3.0，https://freesound.org/people/dobroide/sounds/95695/
 20100423.hungry.cats.05.wav，dobroide，CC BY 3.0，https://freesound.org/people/dobroide/sounds/95698/
@@ -144,6 +144,15 @@ Long Hiss，Zabuhailo，CC0，https://freesound.org/people/Zabuhailo/sounds/1469
 Sharp Hiss，Zabuhailo，CC0，https://freesound.org/people/Zabuhailo/sounds/146962/
 Short Hiss，Zabuhailo，CC0，https://freesound.org/people/Zabuhailo/sounds/146963/
 Low Growl，Zabuhailo，CC0，https://freesound.org/people/Zabuhailo/sounds/146968/
+Bird Song，Jc Guan，CC0，https://soundbible.com/340-Bird-Song.html
+Mouse Imitation，AntumDeluge，CC0，https://opengameart.org/node/16331
+Goose，Glaneur de sons，CC BY 3.0，https://freesound.org/s/104959/
+Dog bark，ivolipa，CC0，https://freesound.org/s/328730/
+Wolf snarl，newagesoup，CC BY 3.0，https://freesound.org/s/338674/
+Cobra bite，（未署名），CC0，https://archive.org/details/unknowncobracobrabitewmv
+Monkey Sounds，AntumDeluge，CC0，https://opengameart.org/node/81240
+Bear growls，U.S. Fish & Wildlife Service，CC0，https://www.fws.gov/video/sound.htm
+Seagull，squashy555，CC0，https://freesound.org/s/353416/
 
 ------------------------------------------------------------
 

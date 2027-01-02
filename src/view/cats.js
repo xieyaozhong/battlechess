@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { catMaterials, propMaterials, geometry, texture } from './catmat.js';
 import { Rig } from './rig.js';
+import { RIG } from './beast.js';
 const cache = new Map(); let base = 'app/models/';
 export const setBase = b => { base = b; };
 const pic = async b => { const q = new Blob([b], { type: 'image/webp' }); try { return await createImageBitmap(q, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { const i = new Image(); i.src = URL.createObjectURL(q); await i.decode(); URL.revokeObjectURL(i.src); return i; } };
@@ -19,7 +20,7 @@ export const ready = id => cache.get(id)?.done;
 let seed = 1;
 export class Cat {
   constructor(meta, o = {}) {
-    this.meta = meta; this.rig = new Rig(meta, o.seed ?? seed++); const m = catMaterials(meta, this.rig.bones); this.u = m.u; this.mats = m; this.pos = new THREE.Vector3(); this.yaw = 0; this.scale = meta.size || 1; this.sq = 1; this.world = new THREE.Matrix4(); this.visible = true; this.lift = 0; this.tilt = 0;
+    this.meta = meta; this.rig = new (RIG[meta.rig] || Rig)(meta, o.seed ?? seed++); const m = catMaterials(meta, this.rig.bones); this.u = m.u; this.mats = m; this.pos = new THREE.Vector3(); this.yaw = 0; this.scale = meta.size || 1; this.sq = 1; this.world = new THREE.Matrix4(); this.visible = true; this.lift = 0; this.tilt = 0;
     this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; const mk = (mat, ro) => { const q = new THREE.Mesh(meta.geo, mat); q.frustumCulled = false; q.matrixAutoUpdate = false; q.renderOrder = ro; return q; };
     this.mesh = mk(m.main, 2); this.line = mk(m.line, 1); this.shadow = mk(m.depth, 0); this.group.add(this.mesh, this.line);
   }

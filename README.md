@@ -20,9 +20,23 @@
 
 存滿 10 條小魚乾，每回合多 1 條利息，最多 5 條。連勝和連敗也有獎勵。
 
+第 1 階段和之後每個階段的最後一回合，來的是天敵。趕跑牠們會掉裝備材料：
+
+| 回合 | 天敵 |
+| --- | --- |
+| 1-1 | 麻雀 |
+| 1-2 | 老鼠、麻雀 |
+| 1-3 | 大白鵝、老鼠 |
+| 2-5 | 土狗、老鼠 |
+| 3-5 | 眼鏡蛇、獼猴 |
+| 4-5 | 老鷹、土狗、獼猴 |
+| 5-5 | 台灣黑熊、獼猴 |
+| 6-5 之後 | 台灣黑熊、老鷹、眼鏡蛇 |
+
 | 內容 | 數量 |
 | --- | --- |
 | 貓 | 42 隻、42 個品種，各有造型、普攻動作、絕招和真貓叫聲 |
+| 天敵 | 8 種動物，各有普攻、絕招和叫聲。打輸會自己跑掉，不會受傷 |
 | 羈絆 | 7 個地盤、8 種習性 |
 | 類型 | 8 種，各有圓牌、體型和站姿 |
 | 裝備 | 8 種材料、36 種合成 |
@@ -39,7 +53,7 @@
 
 不需要架伺服器，也不用帳號：訊息借公開的 MQTT 轉送站（emqx、hivemq、eclipse、mosquitto）傳，同時走每個連得上的站，內容用房號加密。這些站是免費的公用服務，沒有人保證隨時都在，房號也只擋得住路人，別拿來傳重要的東西。轉送站寫在 `src/net/mqtt.js` 的 `RELAYS`，可以換成自己架的。
 
-每支手機用同一組亂數各自演出戰鬥，所以只要傳盤面，不用傳畫面。規則（`src/sim`、`src/data`、`src/game`、`src/net`）有改時，新舊版本不能一起玩，重新整理就好。叫聲（`voices.js`）和品種說明（`breeds.js`）不算規則，改了不影響。
+每支手機用同一組亂數各自演出戰鬥，所以只要傳盤面，不用傳畫面。規則（`src/sim`、`src/data`、`src/game`、`src/net`）有改時，新舊版本不能一起玩，重新整理就好。叫聲（`voices.js`、`calls.js`）和品種說明（`breeds.js`）不算規則，改了不影響。
 
 ## 改程式
 
@@ -59,15 +73,15 @@ npm run build       # 產生 index.html、sw.js 和 app/ 裡的程式
 | `src/sim/` | 戰鬥規則。和畫面分開，同一個種子結果一定相同 |
 | `src/game/` | 整局流程和電腦對手，`online.js` 是連線用的規則 |
 | `src/net/` | 連線：`mqtt.js` 傳訊、`channel.js` 加密、`room.js` 房間與同步 |
-| `src/view/` | 3D 場景、貓的動作、特效。42 種普攻在 `attack.js`，八種站姿在 `rig.js` 的 `HOME`，眼神和嘴型在 `catmat.js` |
-| `src/audio.js` | 音效、配樂、貓叫 |
+| `src/view/` | 3D 場景、貓的動作、特效。42 種普攻和天敵的 8 種都在 `attack.js`，貓的八種站姿在 `rig.js` 的 `HOME`，天敵的骨架和姿勢在 `beast.js`，眼神和嘴型在 `catmat.js` |
+| `src/audio.js` | 音效、配樂、貓和天敵的叫聲 |
 | `src/ui/` | 介面，`online.js` 是大廳和對戰中的連線介面 |
-| `tools/forge/` | 貓和道具的造型。`cast.mjs` 一隻貓一段：品種、體型、毛色、配件；`foes.mjs` 天敵、`things.mjs` 招式丟的東西、`yard.mjs` 天井擺設、`icons.mjs` 裝備圖示 |
+| `tools/forge/` | 貓和道具的造型。`cast.mjs` 一隻貓一段：品種、體型、毛色、配件；`beasts.mjs` 八種天敵、`fish.mjs` 漁港的魚、`things.mjs` 招式丟的東西、`yard.mjs` 天井擺設、`icons.mjs` 裝備圖示 |
 | `tools/balance.mjs` | 讓電腦自己打很多局，看哪隻貓太強或太弱：`npm run balance -- 100` |
 
 模型是用數學形狀捏的：先算出很細的表面，`mesh.mjs` 簡化成幾千個三角形，花紋、毛流、縫線和木紋由 `bake.mjs` 畫成兩張貼圖（顏色、起伏）。所以手機要畫的三角形變少，細節反而變多。改完造型跑 `npm run models`，全部約 15 分鐘；只做幾個就在後面加名字：`npm run models -- daju bench`。
 
-頭像和裝備圖是用 3D 模型拍的。要重拍，先準備好 Chrome 和 Playwright，再跑：
+頭像、天敵的照片和裝備圖是用 3D 模型拍的。要重拍，先準備好 Chrome 和 Playwright，再跑：
 
 ```
 OUT=.cache/hi node tools/forge/build.mjs --hi
@@ -79,7 +93,7 @@ App 圖示是一顆長了貓耳朵的象棋子，用光線追蹤畫的：臉上�
 
 想一次看完所有普攻，可以把連續畫面拍成一張圖：`PAGE=tools/atksheet.js CHROME=/path/to/chrome node tools/shot.mjs 普攻.png 2400x180 "ids=daju&dir=side"`。
 
-想把貓排在一起比造型，用同樣的方法換一頁：`PAGE=tools/sheet.js CHROME=/path/to/chrome node tools/shot.mjs 造型.png 1750x1500 "ids=daju,zhennai,shihu&cols=3&pose=home"`。道具和天敵換成 `tools/propsheet.js`，每格會自動放大到剛好。
+想把貓排在一起比造型，用同樣的方法換一頁：`PAGE=tools/sheet.js CHROME=/path/to/chrome node tools/shot.mjs 造型.png 1750x1500 "ids=daju,zhennai,shihu&cols=3&pose=home"`。道具換成 `tools/propsheet.js`，每格會自動放大到剛好；天敵換成 `tools/beastsheet.js`，可以指定角度和姿勢；`tools/foesheet.js` 是天敵在棋盤上放絕招的連續畫面。
 
 介面新增了沒用過的字，要重做字型檔：`python3 tools/fonts.py 字型套件資料夾`。
 
@@ -88,3 +102,5 @@ App 圖示是一顆長了貓耳朵的象棋子，用光線追蹤畫的：臉上�
 程式、造型、圖像、音效和配樂採 MIT 授權。用到的開放原始碼有 three.js、meshoptimizer 和昭源環方字型（Chiron GoRound TC），條款在 [app/licenses.txt](app/licenses.txt)。
 
 貓叫聲是真貓錄音，來自 freesound.org 上 CC0 與 CC BY 的作品，經過剪輯、降噪、調整音量與音高。每一段的錄音者和出處列在 [app/snd/credits.json](app/snd/credits.json)，遊戲裡的「設定」也看得到。剪接方式寫在 [tools/voices.py](tools/voices.py)。
+
+天敵的叫聲同樣是 CC0 與 CC BY 的錄音，來自 freesound.org、OpenGameArt、archive.org 和美國魚類及野生動物管理局，出處列在 [app/snd/credits_foes.json](app/snd/credits_foes.json)。老鼠和獼猴是人學的，老鷹是拿海鷗的叫聲改的，其他是動物的錄音。剪接方式寫在 [tools/calls.py](tools/calls.py)。

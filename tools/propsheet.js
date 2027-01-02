@@ -1,4 +1,4 @@
-// 開發用：道具、天敵、擺設排在一起看。ids=a,b；yaw、pitch 角度；每格把模型縮放到剛好
+// 開發用：道具、擺設、漁港的魚排在一起看。ids=a,b；yaw、pitch 角度；每格把模型縮放到剛好
 import * as THREE from 'three'; import { G, Shadow } from '../src/view/shade.js'; import { Prop, loadModel, setBase } from '../src/view/cats.js';
 const q = new URLSearchParams(location.search), ids = q.get('ids').split(','), W = innerWidth, H = innerHeight, cols = +(q.get('cols') || 6), rows = Math.ceil(ids.length / cols), cw = W / cols | 0, ch = H / rows | 0, D = Math.PI / 180; setBase(q.get('base') || '/app/models/');
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(2); r.setSize(cw, ch); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.setClearColor(new THREE.Color(q.get('bg') || '#b9d3c6'), 1); G.uKeyDir.value.set(0.42, 0.72, 0.62).normalize(); G.uKey.value.setRGB(0.92, 0.86, 0.76); G.uSky.value.setRGB(0.46, 0.48, 0.54); G.uGround.value.setRGB(0.36, 0.30, 0.27); G.uRim.value.setRGB(0.9, 0.85, 0.8); G.uRes.value.set(cw * 2, ch * 2);

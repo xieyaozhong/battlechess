@@ -18,7 +18,7 @@ const STANCE = {
   knead(a, t, r) { const w = t * 4 + r.ph; A(a, F.ft, 0, Math.max(0, S(w)) * 0.06, 0.01); A(a, F.ft + 3, 0, Math.max(0, -S(w)) * 0.06, 0.01); A(a, F.cr, 2, 0, S(w) * 3); A(a, F.er, 2, 0, S(w) * 3); },
   swat(a, t, r) { const s = r.side, w = S(t * 3.4 + r.ph); A(a, F.ft + (s > 0 ? 0 : 3), s * 0.02, 0.10 + 0.03 * w, 0.08); A(a, F.cr, 0, 0, s * 4); A(a, F.er, 0, 0, -s * 5); },
 };
-const POSE = {
+export const POSE = {
   stand(a, t, r) { const b = S(t * 2.2 + r.ph); V(a, F.ho, 0, b * 0.004, 0); V(a, F.cr, -b * 1.2, 0, 0); V(a, F.er, -8 + S(t * 0.7 + r.ph) * 3, S(t * 0.43 + r.ph * 2) * 8, S(t * 0.6 + r.ph) * 3); r.tailIdle(a, t, 1); STANCE[r.h]?.(a, t, r, b); },
   sit(a, t, r) {
     const b = S(t * 1.9 + r.ph); V(a, F.ho, 0, -0.135 * r.lk + b * 0.003, -0.05); V(a, F.hr, -46, 0, 0); V(a, F.cr, 18 - b * 1.3, 0, 0); V(a, F.eo, 0, -0.035, -0.02); V(a, F.er, 5 + b * 1.2, S(t * 0.37 + r.ph * 3) * 9, S(t * 0.5 + r.ph) * 5);
@@ -87,7 +87,7 @@ const POSE = {
 };
 export const HOME = { hiss: 'guard', glutton: 'slouch', zoom: 'ready', ambush: 'lurk', watch: 'scout', yowl: 'chant', knead: 'press', swat: 'beckon' }; // 習性 → 擺陣時的姿勢
 // 短動作：疊加在姿勢上，t 為 0~1
-const ACT = {
+export const ACT = {
   swipe(a, t, r, v) { const s = v ? 1 : 0, i = F.ft + s * 3, sx = s ? 1 : -1, up = kf(t, [[0, 0], [0.3, 1], [0.5, 0.15], [1, 0]]), fw = kf(t, [[0, 0], [0.28, -0.35], [0.5, 1], [0.72, 0.7], [1, 0]]); A(a, i, sx * (0.05 * up - 0.02) + sx * -0.16 * Math.max(0, fw), 0.34 * up + 0.10 * Math.max(0, fw), 0.34 * fw); A(a, F.ho, 0, 0.01 * up, 0.11 * fw); A(a, F.cr, -10 * up + 9 * Math.max(0, fw), -sx * (14 * up - 24 * Math.max(0, fw)), 0); A(a, F.er, 5 * up, sx * 8 * up, -sx * 7 * fw); },
   bite(a, t) { const f = kf(t, [[0, 0], [0.3, -0.4], [0.5, 1], [1, 0]]); A(a, F.ho, 0, -0.02 * f, 0.16 * f); A(a, F.eo, 0, -0.02, 0.07 * f); A(a, F.er, 8 * f, 0, 12 * f); A(a, F.cr, 8 * f, 0, 0); },
   toss(a, t, r, v) { const s = v ? 1 : 0, sx = s ? 1 : -1, u = kf(t, [[0, 0], [0.34, 1], [0.5, 0.6], [1, 0]]), f = kf(t, [[0, 0], [0.34, -0.6], [0.5, 1], [0.75, 0.6], [1, 0]]); A(a, F.hr, -16 * u, 0, 0); A(a, F.ft + s * 3, -sx * 0.04, 0.40 * u, 0.06 + 0.26 * f); A(a, F.cr, -4 * u, -sx * 13 * f, 0); A(a, F.er, 9 * u, 0, sx * 6 * f); A(a, F.ho, 0, 0, 0.05 * f); },
@@ -105,7 +105,7 @@ const ACT = {
   scan(a, t, r) { const u = kf(t, [[0, 0], [0.12, 1], [0.88, 1], [1, 0]]), w = kf(t, [[0, 0], [0.25, 1], [0.45, 1], [0.65, -1], [0.85, -1], [1, 0]]), i = F.ft + (r.side > 0 ? 0 : 3); A(a, i, r.side * 0.13 * u, 0.44 * u, 0.12 * u); A(a, F.ho, 0, 0.03 * u, 0); A(a, F.er, -6 * u, w * 30, 0); A(a, F.cr, 0, w * 8, 0); }, // 手舉到眉毛上，左右張望
   bat(a, t, r) { const s = r.side, i = F.ft + (s > 0 ? 0 : 3), u = kf(t, [[0, 0], [0.1, 1], [0.85, 1], [1, 0]]), w = S(t * 22) * u; A(a, i, -s * 0.03 * w, -0.14 * Math.max(0, w), 0.10 * Math.max(0, w)); A(a, F.cr, 4 * Math.max(0, w), -s * 8 * w, 0); A(a, F.er, 0, s * 6 * w, -s * 4 * u); },
 };
-const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ'), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
+const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ'), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), O3 = [0, 0, 0];
 
 export class Rig {
   constructor(meta, seed = 0) {
@@ -118,22 +118,28 @@ export class Rig {
   attack(id, dur, st, side) { if (!ATK[id]) { this.play('swipe', dur, side > 0); return; } this.acts = this.acts.filter(c => !c.atk); this.acts.push({ atk: ATK[id].f, t: 0, dur, st, v: side }); if (this.acts.length > 4) this.acts.shift(); }
   play(name, dur = 0.4, v = 0) { this.acts.push({ name, t: 0, dur, v }); if (this.acts.length > 3) this.acts.shift(); }
   snap() { this.update(0, 0, null, true); }
+  // 這一刻想擺成什麼樣子、短動作怎麼疊、骨頭怎麼接：天敵（beast.js）會換成自己的
+  posed(a, t) { POSE[this.pose](a, t, this); }
+  acted(c, a) { ACT[c.name](a, c.t, this, c.v); }
   // world：貓的世界矩陣
   update(t, dt, world, snap) {
-    const T = this.tgt, C = this.cur; T.fill(0); POSE[this.pose](T, t, this); const k = snap ? 1 : 1 - Math.exp(-dt * this.rate); for (let i = 0; i < F.N; i++) C[i] += (T[i] - C[i]) * k;
-    const a = this.sum; a.set(C); for (let i = this.acts.length - 1; i >= 0; i--) { const c = this.acts[i]; c.t += dt / c.dur; if (c.t >= 1) this.acts.splice(i, 1); else if (c.atk) c.atk(a, c.t < c.st ? c.t / c.st : 1 + (c.t - c.st) / (1 - c.st), c.v, c.t * c.dur, this); else ACT[c.name](a, c.t, this, c.v); }
+    const T = this.tgt, C = this.cur; T.fill(0); this.posed(T, t); const k = snap ? 1 : 1 - Math.exp(-dt * this.rate); for (let i = 0; i < F.N; i++) C[i] += (T[i] - C[i]) * k;
+    const a = this.sum; a.set(C); for (let i = this.acts.length - 1; i >= 0; i--) { const c = this.acts[i]; c.t += dt / c.dur; if (c.t >= 1) this.acts.splice(i, 1); else if (c.atk) c.atk(a, c.t < c.st ? c.t / c.st : 1 + (c.t - c.st) / (1 - c.st), c.v, c.t * c.dur, this); else this.acted(c, a); }
     // 整隻貓的位移、翻轉、壓扁：以身體中心為支點
     if (world && (a[F.ro] || a[F.ro + 1] || a[F.ro + 2] || a[F.rr] || a[F.rr + 1] || a[F.rr + 2] || a[F.sq])) { const q = Math.max(0.4, 1 + a[F.sq]), w = 1 / Math.sqrt(q); e1.set(a[F.rr] * D, a[F.rr + 1] * D, a[F.rr + 2] * D); m3.makeTranslation(a[F.ro], a[F.ro + 1] + 0.42, a[F.ro + 2]); m1.makeRotationFromEuler(e1); m3.multiply(m1); m1.makeTranslation(0, -0.42, 0); m3.multiply(m1); m2.makeScale(w, q, w); m3.multiply(m2); m3.premultiply(world); world = m3; }
-    a[F.er] += this.headPitch; a[F.er + 1] += this.headYaw;
-    const pv = this.pv, L = this.loc, bone = (i, par, o, r, sl = 1) => { const p = pv[i], q = par < 0 ? [0, 0, 0] : pv[par]; e1.set(r[0] * D, r[1] * D, r[2] * D); m1.makeRotationFromEuler(e1); if (sl !== 1) { m2.makeScale(1, 1, sl); m1.multiply(m2); } m1.setPosition(p[0] - q[0] + o[0], p[1] - q[1] + o[1], p[2] - q[2] + o[2]); if (par < 0) L[i].copy(m1); else L[i].multiplyMatrices(L[par], m1); };
-    const g = (i) => [a[i], a[i + 1], a[i + 2]], Z = [0, 0, 0], len = a[F.len];
-    bone(0, -1, Z, Z); bone(1, 0, g(F.ho), g(F.hr)); bone(2, 1, [0, 0, len], g(F.cr)); const eo = g(F.eo); eo[2] += len * 0.3; bone(3, 2, eo, g(F.er)); bone(4, 3, Z, g(F.el)); bone(5, 3, Z, g(F.ea));
-    for (let i = 0; i < 4; i++) bone(10 + i, i ? 9 + i : 1, Z, g(F.t + i * 3)); bone(14, 2, Z, Z);
+    a[F.er] += this.headPitch; a[F.er + 1] += this.headYaw; this.joints(a);
+    const pv = this.pv, L = this.loc; for (let i = 0; i < 15; i++) { const p = pv[i]; m1.makeTranslation(-p[0], -p[1], -p[2]); this.bones[i].multiplyMatrices(L[i], m1); if (world) this.bones[i].premultiply(world); }
+  }
+  // 一根骨頭：接在 par 上，位移 o、旋轉 r（度）、前後拉長 sl
+  bone(i, par, o, r, sl = 1) { const pv = this.pv, L = this.loc, p = pv[i], q = par < 0 ? O3 : pv[par]; e1.set(r[0] * D, r[1] * D, r[2] * D); m1.makeRotationFromEuler(e1); if (sl !== 1) { m2.makeScale(1, 1, sl); m1.multiply(m2); } m1.setPosition(p[0] - q[0] + o[0], p[1] - q[1] + o[1], p[2] - q[2] + o[2]); if (par < 0) L[i].copy(m1); else L[i].multiplyMatrices(L[par], m1); }
+  joints(a) {
+    const pv = this.pv, L = this.loc, g = i => [a[i], a[i + 1], a[i + 2]], Z = O3, len = a[F.len];
+    this.bone(0, -1, Z, Z); this.bone(1, 0, g(F.ho), g(F.hr)); this.bone(2, 1, [0, 0, len], g(F.cr)); const eo = g(F.eo); eo[2] += len * 0.3; this.bone(3, 2, eo, g(F.er)); this.bone(4, 3, Z, g(F.el)); this.bone(5, 3, Z, g(F.ea));
+    for (let i = 0; i < 4; i++) this.bone(10 + i, i ? 9 + i : 1, Z, g(F.t + i * 3)); if (this.jaw) this.bone(14, 3, Z, [a[F.jw], 0, 0]); else this.bone(14, 2, Z, Z);
     for (let i = 0; i < 4; i++) { // 腿：肩膀跟著身體，腳掌去找落點
       const b = 6 + i, p = pv[b], par = i < 2 ? 2 : 1, q = pv[par]; v1.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]).applyMatrix4(L[par]);
       v2.set(p[0] + a[F.ft + i * 3], 0.05 + a[F.ft + i * 3 + 1], p[2] + 0.012 + a[F.ft + i * 3 + 2]).sub(v1); const l0 = p[1] - 0.05, l = clamp(v2.length() / l0, 0.34, 1.75); q1.setFromUnitVectors(DOWN, v2.normalize()); m1.makeRotationFromQuaternion(q1); m2.makeScale(1, l, 1); m1.multiply(m2); m1.setPosition(v1); L[b].copy(m1);
     }
-    for (let i = 0; i < 15; i++) { const p = pv[i]; m1.makeTranslation(-p[0], -p[1], -p[2]); this.bones[i].multiplyMatrices(L[i], m1); if (world) this.bones[i].premultiply(world); }
   }
   // 表情：眨眼、張嘴、心情
   faceStep(dt, u) {

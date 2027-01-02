@@ -3,14 +3,17 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..'), out = process.env.OUT || path.join(root, 'app/models');
 async function one(id, hi) {
-  const { CAST } = await import('./cast.mjs'), { PROPS } = await import('./props.mjs'), { body } = await import('./cat.mjs'), { hex } = await import('./sdf.mjs'), { surface, reduce, spread, pack } = await import('./mesh.mjs'), { unwrap, bake, webp } = await import('./bake.mjs'), t0 = Date.now();
-  let m, meta, S, size, im; const d = CAST[id] || PROPS[id]; if (!d) throw new Error('沒有這個模型：' + id);
+  const { CAST } = await import('./cast.mjs'), { PROPS } = await import('./props.mjs'), { BEASTS } = await import('./beasts.mjs'), { body } = await import('./cat.mjs'), { hex } = await import('./sdf.mjs'), { surface, reduce, spread, pack } = await import('./mesh.mjs'), { unwrap, bake, webp } = await import('./bake.mjs'), t0 = Date.now();
+  let m, meta, S, size, im; const d = CAST[id] || BEASTS[id]?.() || PROPS[id]; if (!d) throw new Error('沒有這個模型：' + id);
   if (CAST[id]) {
     const b = body(d.body), wear = d.wear ? d.wear(b) : [], r3 = v => +v.toFixed(4), H = b.H; size = hi ? 1024 : d.tex || 512;
     S = surface({ groups: [b.skin, b.nose, ...wear].filter(g => g && g.length) }, { h: d.h || 0.0105 }); const low = reduce(S, { tris: hi ? 16000 : Math.round(4300 + 1500 * Math.min(1, (d.body.fluff || 0) + (d.body.curl ? 0.4 : 0))), err: 0.1 }), w = unwrap(low, size, { pad: hi ? 3 : 2, grow: v => low.bi[v * 2] >= 3 && low.bi[v * 2] <= 5, big: 1.28 }); m = spread(low, w); im = bake(S, m, size, { fur: d.fur ?? 1, hd: H.c, swatch: d.whisker || [0.97, 0.96, 0.94] }); im.w = w; whiskers(m, H, d.whisker === 0 ? 0 : 1, size);
     const ey = H.c[1] - 0.038 * H.y + (d.eyeY || 0), e = d.eye || [1, 1], f = d.face || {}, rgb = (c, a) => [...hex(c), a];
     // face：ex 眼皮[下垂,斜度,下眼皮,瞳孔寬]、em 眼型[杏眼,上揚,眼線粗,睫毛]、br 眉毛[高,角度,長,粗]、rg 眼圈、ms 嘴型
     meta = { size: d.size || 1, pivots: b.pivots.map(p => p.map(r3)), face: { c: H.c.map(r3), eye: [0.142 * H.x * (d.eyeX || 1), ey - H.c[1], 0.078 * e[0], 0.090 * e[1]].map(r3), iris: d.iris, mouth: r3(H.mouth), blush: d.blush ?? 0.55, open: d.open ?? 1, ex: f.ex, em: f.em, br: f.br, bc: f.bc && rgb(f.bc, 1), rg: f.rg && rgb(f.rg, f.rga ?? 1), ms: f.ms }, top: r3(H.c[1] + H.r[1]) };
+  } else if (BEASTS[id]) { // 天敵：毛、羽毛、鱗片都有，骨頭 3 是頭
+    const r3 = v => +v.toFixed(4), q = process.env.FAST ? 1.5 : 1; size = hi ? 1024 : (d.tex || 512) / (q > 1 ? 2 : 1); S = surface({ groups: d.groups }, { h: (d.h || 0.0105) * q }); const low = reduce(S, { tris: hi ? 16000 : d.tris || 4600, err: 0.1 }), w = unwrap(low, size, { pad: hi ? 3 : 2, grow: v => low.bi[v * 2] === 3 || low.bi[v * 2] === 14, big: d.big || 1.28, sw: d.whiskers ? 4 : 0 }); m = spread(low, w); im = bake(S, m, size, { fur: d.fur ?? 1, hd: d.face.c, swatch: d.whiskers && d.swatch }); im.w = w; if (d.whiskers) whiskers(m, d.whiskers, 1, size);
+    meta = { id, rig: d.rig, size: d.size || 1, pivots: d.pivots.map(p => p.map(r3)), face: d.face, top: r3(d.face.c[1] + d.face.eye[3] * 2) };
   } else {
     size = hi ? 512 : d.tex || 192; S = surface({ groups: d.groups() }, { h: d.h || 0.010 }); const low = reduce(S, { tris: hi ? 9000 : d.tris || 1500, err: d.err || 0.015, aoScale: d.ao ?? 1, reg: !d.hard }), at = v => S.probe(low.pos[v * 3], low.pos[v * 3 + 1], low.pos[v * 3 + 2]).big, w = unwrap(low, size, { pad: 2, sw: 0, grow: at, big: 1.6, floor: d.floor }); m = spread(low, w); im = bake(S, m, size, { fur: 0 }); im.w = w; if (d.line === 0) m.wh = 0; meta = { prop: 1, lo: m.lo.map(v => +v.toFixed(3)), hi: m.hi.map(v => +v.toFixed(3)) };
   }
@@ -35,7 +38,7 @@ function whiskers(m, H, on, size) {
 }
 if (!isMainThread) { (async () => { parentPort.on('message', async ([id, hi]) => { try { parentPort.postMessage([id, await one(id, hi)]); } catch (e) { parentPort.postMessage([id, '失敗 ' + id + ' ' + e.stack]); } }); parentPort.postMessage(null); })(); }
 else {
-  fs.mkdirSync(out, { recursive: true }); const { CAST } = await import('./cast.mjs'); const { PROPS } = await import('./props.mjs').catch(() => ({ PROPS: {} }));
-  const args = process.argv.slice(2), hi = args.includes('--hi'), ids = args.filter(a => !a.startsWith('--')), icons = args.includes('--icons'), all = ids.length ? ids : icons ? Object.keys(PROPS).filter(k => k.startsWith('icon_')) : [...Object.keys(CAST), ...(hi ? [] : Object.keys(PROPS).filter(k => !k.startsWith('icon_')))];
+  fs.mkdirSync(out, { recursive: true }); const { CAST } = await import('./cast.mjs'), { PROPS } = await import('./props.mjs'), { BEASTS } = await import('./beasts.mjs');
+  const args = process.argv.slice(2), hi = args.includes('--hi'), ids = args.filter(a => !a.startsWith('--')), icons = args.includes('--icons'), all = ids.length ? ids : icons ? Object.keys(PROPS).filter(k => k.startsWith('icon_')) : [...Object.keys(CAST), ...Object.keys(BEASTS), ...(hi ? [] : Object.keys(PROPS).filter(k => !k.startsWith('icon_')))];
   let i = 0; const N = Math.min(os.cpus().length, all.length); await Promise.all(Array.from({ length: N }, () => new Promise(done => { const w = new Worker(fileURLToPath(import.meta.url)); w.on('message', r => { if (r) console.log(r[1]); if (i < all.length) w.postMessage([all[i++], hi]); else { w.terminate(); done(); } }); w.on('error', e => { console.error(e); done(); }); })));
 }

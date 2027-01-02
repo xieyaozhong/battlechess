@@ -126,7 +126,7 @@ export const withWhite = (coat, o, col = '#fbf7f0') => h => { const f = coat(h),
 
 // ---------- 身體 ----------
 // 一撮毛：根粗尾尖，往 d 長出去，再被重力往下拉
-const lock = (c, d, l, r, g = 0.3) => { const a = [c[0] + d[0] * l * 0.5, c[1] + d[1] * l * 0.5, c[2] + d[2] * l * 0.5], e = [a[0] + d[0] * l * 0.5 * (1 - g * 0.5), a[1] + d[1] * l * 0.5 * (1 - g * 0.5) - l * 0.5 * g, a[2] + d[2] * l * 0.5 * (1 - g * 0.5)], A = cap(c, a, r, r * 0.74), E = cap(a, e, r * 0.74, 0.005); return { f: (x, y, z) => smin(A.f(x, y, z), E.f(x, y, z), 0.02), b: [a[0], a[1], a[2], l * 0.55 + r] }; };
+export const lock = (c, d, l, r, g = 0.3) => { const a = [c[0] + d[0] * l * 0.5, c[1] + d[1] * l * 0.5, c[2] + d[2] * l * 0.5], e = [a[0] + d[0] * l * 0.5 * (1 - g * 0.5), a[1] + d[1] * l * 0.5 * (1 - g * 0.5) - l * 0.5 * g, a[2] + d[2] * l * 0.5 * (1 - g * 0.5)], A = cap(c, a, r, r * 0.74), E = cap(a, e, r * 0.74, 0.005); return { f: (x, y, z) => smin(A.f(x, y, z), E.f(x, y, z), 0.02), b: [a[0], a[1], a[2], l * 0.55 + r] }; };
 const nrm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 // 捲毛：表面鼓起一球一球（綿羊），或一圈一圈（拉邦）
 const curly = (p, a, f, sd = 0) => ({ f: (x, y, z) => { const d = p.f(x, y, z); if (d > a * 3 + 0.03) return d - a; const c = cell(x * f + sd, y * f, z * f); return d - a * (1 - clamp(c[0] / 0.62) ** 2); }, b: [p.b[0], p.b[1], p.b[2], p.b[3] + a] });

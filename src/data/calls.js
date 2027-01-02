@@ -1,0 +1,2 @@
+// 由 tools/calls.py 產生：天敵的錄音在 app/snd/foes.mp3 裡的位置 [開始毫秒, 長度毫秒]
+export const CALLS = {"sparrow.m":[250,361],"sparrow.c":[681,479],"mouse.m":[1230,208],"mouse.c":[1508,414],"goose.m":[1993,296],"goose.c":[2359,1033],"dog.m":[3462,206],"dog.c":[3739,433],"dog.gr":[4241,1373],"cobra.m":[5684,630],"cobra.c":[6384,890],"monkey.m":[7344,400],"monkey.c":[7814,670],"bear.m":[8554,1221],"bear.c":[9845,1590],"eagle.m":[11505,450],"eagle.c":[12025,990]};

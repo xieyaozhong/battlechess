@@ -1,5 +1,5 @@
 // 介面小工具：建立元素、圖示、數字說明
-import { CATS, CAT } from '../data/cats.js';
+import { CATS, CAT, FOES } from '../data/cats.js';
 import { TRAITS } from '../data/traits.js';
 import { ITEMS, PARTS, FULL } from '../data/items.js';
 import { KIND } from '../data/breeds.js';
@@ -26,6 +26,8 @@ export const ICONS = { // 介面圖示
 export const ic = (k, cls = '') => h('span.ic' + (cls ? '.' + cls : ''), { html: `<svg viewBox="0 0 24 24" fill-rule="evenodd" aria-hidden="true">${ICONS[k]}</svg>` });
 const idx = Object.fromEntries(CATS.map((x, i) => [x.id, i])); export const ITEM_KEYS = [...PARTS, ...FULL, 'gold', 'xp'], iidx = Object.fromEntries(ITEM_KEYS.map((k, i) => [k, i]));
 export const face = (id, cls = '') => { const i = idx[id]; return h('i.face' + (cls ? '.' + cls : ''), { style: { backgroundPosition: `${(i % 7) / 6 * 100}% ${(i / 7 | 0) / 5 * 100}%` } }); };
+const fidx = Object.fromEntries(Object.keys(FOES).map((k, i) => [k, i])); // 天敵和漁港的魚：app/img/foes.webp，一排 4 個
+export const foeface = (id, cls = '') => { const i = fidx[id]; return h('i.face.foe' + (cls ? '.' + cls : ''), { style: { backgroundPosition: `${(i % 4) / 3 * 100}% ${(i / 4 | 0) / 2 * 100}%` } }); };
 export const item = (k, cls = '') => k.startsWith('badge_') ? h('i.item.badge' + (cls ? '.' + cls : ''), { style: { '--c': TRAITS[k.slice(6)].col } }, glyph(k.slice(6))) : h('i.item' + (cls ? '.' + cls : ''), { style: { backgroundPosition: `${(iidx[k] % 8) / 7 * 100}% ${(iidx[k] / 8 | 0) / 5 * 100}%` } });
 export const fish = (n, cls = '') => h('span.fish' + (cls ? '.' + cls : ''), {}, item('gold'), h('b', {}, n));
 export const itemName = k => k.startsWith('badge_') ? TRAITS[k.slice(6)].n + '徽章' : ITEMS[k].n;
