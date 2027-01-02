@@ -22,7 +22,7 @@ function atlas() { // 8×7 格，每格 128
   };
   SP.forEach((k, i) => { g.save(); g.translate((i % 8) * 128 + 64, (i / 8 | 0) * 128 + 64); g.beginPath(); g.rect(-64, -64, 128, 128); g.clip(); D[k](); g.restore(); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
-const WORDS = ['暈', '裝箱', '閃過', '免疫', '大吉', '中吉', '小吉', '沉默', '看不見', '睡著', '迷住', '再來', '+1', '推倒', '爆擊', '偷走', '抓走', '嘎！', '汪！', '吼！', '嘶！', '黏住'], TH = 704; // 字圖：上面 128 是數字，下面每列 96、四個詞
+const WORDS = ['暈', '裝箱', '閃過', '免疫', '大吉', '中吉', '小吉', '沉默', '看不見', '睡著', '迷住', '再來', '+1', '推倒', '爆擊', '偷走', '抓走', '嘎！', '汪！', '吼！', '嘶！', '好臭'], TH = 704; // 字圖：上面 128 是數字，下面每列 96、四個詞
 function textAtlas() { // 上面一列：0~9 與 +、-；下面：詞
   const c = cv(1024, TH), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const put = (s, x, y, f, lw) => { g.font = `900 ${f}px "Maru", "Chiron GoRound TC", "PingFang TC", "Microsoft JhengHei", sans-serif`; g.strokeStyle = '#00ff00'; g.lineWidth = lw; g.strokeText(s, x, y); g.fillStyle = '#ff0000'; g.fillText(s, x, y); }; [...'0123456789+-'].forEach((s, i) => put(s, i * 80 + 40, 66, 92, 20)); WORDS.forEach((s, i) => put(s, (i % 4) * 256 + 128, 128 + 48 + (i / 4 | 0) * 96, s.length > 2 ? 60 : 72, 17)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
